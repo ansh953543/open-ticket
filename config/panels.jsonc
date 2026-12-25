@@ -23,6 +23,17 @@
             "footer": "British Royal Armed Forces",
             "fields": [],
             "timestamp": false
+        },
+        "settings": {
+            "dropdownPlaceholder": "Create a ticket...",
+            "maximumButtonsPerRow": 5,
+            "enableMaxTicketsWarningInText": false,
+            "enableMaxTicketsWarningInEmbed": true,
+            "describeOptionsLayout": "normal",
+            "describeOptionsCustomTitle": "",
+            "describeOptionsInText": false,
+            "describeOptionsInEmbedFields": true,
+            "describeOptionsInEmbedDescription": false
         }
     }
 ]
