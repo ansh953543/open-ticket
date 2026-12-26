@@ -52,14 +52,14 @@ async function saveMetrics(ticketId:string, metrics:TicketMetrics) {
     await globalDatabase.set(METRICS_CATEGORY, ticketId, metrics)
 }
 
-async function sendActivityLogEntry(ticketId:string, type:string, actorId:string, timestamp:number, details?:Record<string,unknown>) {
+async function sendActivityLogEntry(ticketId:string, type:string, actorId:string, timestamp:number, details?:Record<string,unknown>):Promise<boolean> {
     const logChannelId = opendiscord.env.getVariable("BRAF_TICKET_ACTIVITY_CHANNEL_ID") ?? ""
     const guild = opendiscord.client.mainServer
-    if (!logChannelId || !guild) return
+    if (!logChannelId || !guild) return false
     const channel = await opendiscord.client.fetchTextChannel(logChannelId).catch(() => null)
     if (!channel || channel.isDMBased() || channel.guild.id !== guild.id) {
         opendiscord.log("BRAF ticket activity log destination must be a text channel in the configured BRAF server.", "warning")
-        return
+        return false
     }
     const detailFields = Object.entries(details ?? {})
         .filter(([key]) => key !== "messageId")
@@ -71,8 +71,9 @@ async function sendActivityLogEntry(ticketId:string, type:string, actorId:string
         .setDescription("**Ticket:** <#" + ticketId + ">\n**Action:** " + type.replace(/_/g, " ") + "\n**Actor:** <@" + actorId + ">")
         .setTimestamp(new Date(timestamp))
     if (detailFields.length) embed.addFields(detailFields)
-    await channel.send({embeds:[embed], allowedMentions:{parse:[]}}).catch(() => {
-        opendiscord.log("Unable to post a BRAF ticket activity entry.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
+    return await channel.send({embeds:[embed], allowedMentions:{parse:[]}}).then(() => true).catch(() => {
+        opendiscord.log("Unable to post a BRAF ticket activity entry; retry scheduled.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
+        return false
     })
 }
 
@@ -81,9 +82,35 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
     const current = rows.find((row:any) => row.key === ticketId)?.value ?? []
     const events = Array.isArray(current) ? current : []
     if (details?.messageId && events.some((event:any) => event.messageId === details.messageId)) return
-    events.push({type, actorId, timestamp, ...(details ?? {})})
+    const event:any = {type, actorId, timestamp, discordLogSent:false, ...(details ?? {})}
+    events.push(event)
     await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
-    await sendActivityLogEntry(ticketId, type, actorId, timestamp, details)
+    if (await sendActivityLogEntry(ticketId, type, actorId, timestamp, details)) {
+        event.discordLogSent = true
+        await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
+    } else {
+        event.discordLogNextAttemptAt = Date.now() + 15 * 60 * 1000
+        await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
+    }
+}
+
+async function flushPendingActivityLogs() {
+    const rows = await globalDatabase.getCategory(ACTIVITY_CATEGORY) ?? []
+    for (const row of rows as any[]) {
+        const events = Array.isArray(row.value) ? row.value : []
+        let changed = false
+        for (const event of events) {
+            if (event.discordLogSent !== false || (event.discordLogNextAttemptAt ?? 0) > Date.now()) continue
+            const sent = await sendActivityLogEntry(row.key, event.type, event.actorId, event.timestamp, event)
+            event.discordLogNextAttemptAt = Date.now() + 15 * 60 * 1000
+            if (sent) {
+                event.discordLogSent = true
+                delete event.discordLogNextAttemptAt
+            }
+            changed = true
+        }
+        if (changed) await globalDatabase.set(ACTIVITY_CATEGORY, row.key, events.slice(-250))
+    }
 }
 
 function createInitialMetrics(creatorId:string, openedAt:number):TicketMetrics {
@@ -359,6 +386,10 @@ export function registerBrafTicketFeaturesTasks() {
         })
 
         void monitorTickets()
-        setInterval(() => { void monitorTickets() }, MONITOR_INTERVAL_MS)
+        void flushPendingActivityLogs()
+        setInterval(() => {
+            void monitorTickets()
+            void flushPendingActivityLogs()
+        }, MONITOR_INTERVAL_MS)
     }))
 }
