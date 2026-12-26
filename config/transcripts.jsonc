@@ -11,16 +11,16 @@
  */
 {
     "general":{
-        "enabled":false,
+        "enabled":true,
         
         /* Choose which users and channel get the generated transcript. */
-        "enableChannel":false,
+        "enableChannel":true,
         "enableCreatorDM":false,
         "enableParticipantDM":false,
         "enableActiveAdminDM":false,
         "enableEveryAdminDM":false,
         
-        "channel":"", //Where to send transcripts. Leave empty when disabled.
+        "channel":"1521789367583117415", //BRAF transcript archive channel.
         "mode":"html" //The type of transcript to use. Choices: html, text
     },
     "embedSettings":{
