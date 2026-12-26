@@ -6,7 +6,6 @@ import * as discord from "discord.js"
 
 const OWNERSHIP_ROLE_ID = "1531912410946863134"
 const MODERATION_ROLE_ID = "1531920208921366608"
-const interactiveMsgState = opendiscord.states.get("opendiscord:interactive-message")
 
 async function canEscalate(guild:discord.Guild, user:discord.User) {
     const member = await guild.members.fetch(user.id).catch(() => null)
@@ -15,8 +14,10 @@ async function canEscalate(guild:discord.Guild, user:discord.User) {
 
 export async function registerActions() {
     opendiscord.actions.add(new api.ODAction("braf:escalate-ticket"))
-    opendiscord.actions.get("braf:escalate-ticket").workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
-        const {guild, channel, user, ticket, reason} = params
+    const escalationAction = new api.ODAction("braf:escalate-ticket")
+    opendiscord.actions.add(escalationAction)
+    escalationAction.workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
+        const {guild, channel, user, ticket, reason} = params as {guild:discord.Guild, channel:discord.TextChannel, user:discord.User, ticket:api.ODTicket, reason:string}
         if (!guild || channel.isThread() || !(channel instanceof discord.TextChannel)) throw new api.ODSystemError("Unable to escalate this ticket!")
         if (ticket.get("opendiscord:closed").value) throw new api.ODSystemError("Closed tickets cannot be escalated.")
         if (ticket.exists("braf:escalation") && ticket.get("braf:escalation").value) throw new api.ODSystemError("This ticket has already been escalated.")
@@ -96,9 +97,6 @@ export async function registerActions() {
                 {key:"destination", value:OWNERSHIP_ROLE_ID, hidden:true},
                 {key:"reason", value:entry.reason}
             ])
-            const logChannel = opendiscord.posts.get("opendiscord:logs")
-            if (logChannel) await logChannel.send("📤 Ticket <#" + channel.id + "> escalated to Ownership by <@" + user.id + ">. Reason: " + entry.reason).catch(() => null)
-            await opendiscord.events.get("afterTicketEscalated").emit([ticket, user, channel, entry])
             openticketUtils.updateTicketMessage(guild, channel, user, ticket)
         } finally {
             ticket.get("opendiscord:busy").value = false
@@ -108,19 +106,19 @@ export async function registerActions() {
 
 export async function registerButtonResponders() {
     opendiscord.responders.buttons.add(new api.ODButtonResponder("braf:escalate-ticket", /^braf:escalate-ticket$/))
-    opendiscord.responders.buttons.get("braf:escalate-ticket").workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
+    opendiscord.responders.buttons.get("braf:escalate-ticket")!.workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
         const {guild, channel, user, message} = instance
         if (!guild || channel.isDMBased() || !(await canEscalate(guild, user))) return cancel()
         const ticket = opendiscord.tickets.get(channel.id)
         if (!ticket || ticket.get("opendiscord:ticket-message").value !== message.id) return cancel()
         if (ticket.get("opendiscord:closed").value || (ticket.exists("braf:escalation") && ticket.get("braf:escalation").value)) return cancel()
-        instance.modal(await opendiscord.components.modals.get("braf:escalate-ticket-reason").build(origin, {guild, channel, user, ticket, message}))
+        instance.modal(await opendiscord.components.modals.get("braf:escalate-ticket-reason")!.build(origin, {guild, channel, user, ticket, message}))
     }))
 }
 
 export async function registerModalResponders() {
     opendiscord.responders.modals.add(new api.ODModalResponder("braf:escalate-ticket-reason", /^braf:escalate-ticket-reason\|([^|]+)\|([^|]+)/))
-    opendiscord.responders.modals.get("braf:escalate-ticket-reason").workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params, origin, cancel) => {
+    opendiscord.responders.modals.get("braf:escalate-ticket-reason")!.workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params, origin, cancel) => {
         const {guild, user} = instance
         const match = /^braf:escalate-ticket-reason\|([^|]+)\|([^|]+)/.exec(instance.interaction.customId)
         if (!match || !guild || !(await canEscalate(guild, user))) return cancel()
@@ -133,7 +131,7 @@ export async function registerModalResponders() {
         const reason = instance.values.getTextField("reason", true).trim()
         if (!reason) return cancel()
         await instance.defer("update", false)
-        await opendiscord.actions.get("braf:escalate-ticket").run(origin, {guild, channel, user, ticket, reason})
+        await opendiscord.actions.get("braf:escalate-ticket")!.run(origin, {guild, channel, user, ticket, reason})
         await instance.update(await opendiscord.builders.messages.getSafe("opendiscord:ticket-message").build("other", {guild, channel, user, ticket}))
     }))
 }
