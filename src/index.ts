@@ -705,6 +705,7 @@ const main = async () => {
         await (await import("./commands/unclaim.js")).registerButtonResponders()
         await (await import("./commands/pin.js")).registerButtonResponders()
         await (await import("./commands/unpin.js")).registerButtonResponders()
+        await (await import("./commands/escalate.js")).registerButtonResponders()
         await (await import("./commands/role.js")).registerButtonResponders()
         await (await import("./commands/clear.js")).registerButtonResponders()
     }
@@ -731,6 +732,7 @@ const main = async () => {
         await (await import("./commands/unclaim.js")).registerModalResponders()
         await (await import("./commands/pin.js")).registerModalResponders()
         await (await import("./commands/unpin.js")).registerModalResponders()
+        await (await import("./commands/escalate.js")).registerModalResponders()
     }
     await opendiscord.events.get("onModalResponderLoad").emit([opendiscord.responders.modals, opendiscord.responders, opendiscord.actions])
     await opendiscord.events.get("afterModalRespondersLoaded").emit([opendiscord.responders.modals, opendiscord.responders, opendiscord.actions])
@@ -779,6 +781,7 @@ const main = async () => {
         await (await import("./actions/updateTicketTopic.js")).registerActions()
         await (await import("./actions/updateTicketPriority.js")).registerActions()
         await (await import("./actions/transferTicket.js")).registerActions()
+        await (await import("./commands/escalate.js")).registerActions()
     }
     await opendiscord.events.get("onActionLoad").emit([opendiscord.actions])
     await opendiscord.events.get("afterActionsLoaded").emit([opendiscord.actions])
