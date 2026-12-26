@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sortTicketsByPriority } from "./sortTicketsByPriority.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -38,6 +39,11 @@ export async function registerActions() {
                     setTimeout(() => {if (sentMsg.deletable) sentMsg.delete()}, 7000) //autodelete error message
                 }
             }
+
+            //move the channel up or down in its category (no await: discord may ratelimit)
+            sortTicketsByPriority(channel).catch((err) => opendiscord.log("Unable to sort ticket channels by priority: " + err, "warning", [
+                {key:"channelid", value:channel.id}
+            ]))
 
             //reply with new message
             if (params.sendMessage) await channel.send((await opendiscord.builders.messages.getSafe("opendiscord:priority-set").build(origin, {guild, channel, user, ticket, priority:newPriority, reason})).message)
