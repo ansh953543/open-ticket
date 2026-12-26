@@ -27,7 +27,7 @@
         },
         "settings": {
             "dropdownPlaceholder": "Create a ticket...",
-            "maximumButtonsPerRow": 5,
+            "maximumButtonsPerRow": 2,
             "enableMaxTicketsWarningInText": false,
             "enableMaxTicketsWarningInEmbed": true,
             "describeOptionsLayout": "normal",
