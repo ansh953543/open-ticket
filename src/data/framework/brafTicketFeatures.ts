@@ -52,7 +52,7 @@ async function sendActivityLogEntry(ticketId:string, type:string, actorId:string
     const guild = opendiscord.client.mainServer
     if (!logChannelId || !guild) return
     const channel = await opendiscord.client.fetchTextChannel(logChannelId).catch(() => null)
-    if (!channel || channel.guild.id !== guild.id) {
+    if (!channel || channel.isDMBased() || channel.guild.id !== guild.id) {
         opendiscord.log("BRAF ticket activity log destination must be a text channel in the configured BRAF server.", "warning")
         return
     }
