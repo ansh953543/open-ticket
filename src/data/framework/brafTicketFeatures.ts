@@ -47,6 +47,30 @@ async function saveMetrics(ticketId:string, metrics:TicketMetrics) {
     await globalDatabase.set(METRICS_CATEGORY, ticketId, metrics)
 }
 
+async function sendActivityLogEntry(ticketId:string, type:string, actorId:string, timestamp:number, details?:Record<string,unknown>) {
+    const logChannelId = opendiscord.env.getVariable("BRAF_TICKET_ACTIVITY_CHANNEL_ID") ?? ""
+    const guild = opendiscord.client.mainServer
+    if (!logChannelId || !guild) return
+    const channel = await opendiscord.client.fetchTextChannel(logChannelId).catch(() => null)
+    if (!channel || channel.guild.id !== guild.id) {
+        opendiscord.log("BRAF ticket activity log destination must be a text channel in the configured BRAF server.", "warning")
+        return
+    }
+    const detailFields = Object.entries(details ?? {})
+        .filter(([key]) => key !== "messageId")
+        .slice(0, 5)
+        .map(([key, value]) => ({name:key, value:String(value).slice(0, 900), inline:true}))
+    const embed = new discord.EmbedBuilder()
+        .setColor(0xf8ab00)
+        .setTitle("BRAF Ticket Activity")
+        .setDescription("**Ticket:** <#" + ticketId + ">\\n**Action:** " + type.replace(/_/g, " ") + "\\n**Actor:** <@" + actorId + ">")
+        .setTimestamp(new Date(timestamp))
+    if (detailFields.length) embed.addFields(detailFields)
+    await channel.send({embeds:[embed], allowedMentions:{parse:[]}}).catch(() => {
+        opendiscord.log("Unable to post a BRAF ticket activity entry.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
+    })
+}
+
 async function recordActivity(ticketId:string, type:string, actorId:string, timestamp:number, details?:Record<string,unknown>) {
     const rows = await globalDatabase.getCategory(ACTIVITY_CATEGORY) ?? []
     const current = rows.find((row:any) => row.key === ticketId)?.value ?? []
@@ -54,6 +78,7 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
     if (details?.messageId && events.some((event:any) => event.messageId === details.messageId)) return
     events.push({type, actorId, timestamp, ...(details ?? {})})
     await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
+    await sendActivityLogEntry(ticketId, type, actorId, timestamp, details)
 }
 
 function createInitialMetrics(creatorId:string, openedAt:number):TicketMetrics {
