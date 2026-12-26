@@ -239,7 +239,7 @@ export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
         opendiscord.log("Unable to send BRAF ticket feedback DM; a retry is scheduled.", "warning", [
             {key:"ticketid", value:ticket.id.value, hidden:true},
             {key:"creatorid", value:creatorId, hidden:true},
-            {key:"attempt", value:metrics.feedbackAttemptCount}
+            {key:"attempt", value:String(metrics.feedbackAttemptCount)}
         ])
     }
 }
