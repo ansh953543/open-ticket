@@ -421,5 +421,88 @@
             "enabled": false,
             "slowModeSeconds": 20
         }
+    },
+    {
+        "id": "partnership",
+        "name": "Partnership",
+        "description": "Submit a partnership application on behalf of your organisation.",
+        "type": "ticket",
+        "button": {
+            "emoji": "🤝",
+            "label": "Partnership",
+            "color": "blue"
+        },
+        "questions": [],
+        "ticketAdmins": [
+            "1531912410946863134"
+        ],
+        "readonlyAdmins": [],
+        "allowCreationByBlacklistedUsers": false,
+        "channel": {
+            "prefix": "partnership-",
+            "suffix": "user-name",
+            "category": "1522398808175149268",
+            "topic": "Partnership application for BRAF. Ownership Team only."
+        },
+        "dmMessage": {
+            "enabled": false,
+            "text": "",
+            "embed": {
+                "enabled": false,
+                "title": "General Support Ticket",
+                "description": "",
+                "customColor": "#f8ab00",
+                "image": "",
+                "thumbnail": "",
+                "fields": [],
+                "timestamp": false
+            }
+        },
+        "ticketMessage": {
+            "enabled": true,
+            "text": "",
+            "embed": {
+                "enabled": true,
+                "title": "BRAF Partnership Application",
+                "description": "**BRAF Partnership Application**\n\nPlease provide the following information:\n\n1. **Server Name:**\n2. **Discord Server Invite:**\n3. **Server Owner:**\n4. **Server Type:**\n5. **Current Member Count:**\n6. **Server Description:**\n\nPlease ensure all information is accurate. Your application will be reviewed by the BRAF Ownership Team.\n\n**British Royal Armed Forces | Partnership Department**",
+                "customColor": "#f8ab00",
+                "image": "",
+                "thumbnail": "",
+                "fields": [],
+                "timestamp": false
+            },
+            "ping": {
+                "@here": false,
+                "@everyone": false,
+                "custom": [
+                    "1531912410946863134"
+                ]
+            }
+        },
+        "autoclose": {
+            "enableInactiveHours": false,
+            "inactiveHours": 24,
+            "enableUserLeave": false,
+            "disableOnClaim": false
+        },
+        "autodelete": {
+            "enableInactiveDays": false,
+            "inactiveDays": 7,
+            "enableUserLeave": false,
+            "disableOnClaim": false
+        },
+        "cooldown": {
+            "enabled": false,
+            "cooldownMinutes": 10
+        },
+        "limits": {
+            "enabled": false,
+            "globalMaximum": 20,
+            "userMaximum": 3
+        },
+        "slowMode": {
+            "enabled": false,
+            "slowModeSeconds": 20
+        }
     }
 ]
