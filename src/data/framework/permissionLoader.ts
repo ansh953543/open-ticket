@@ -40,7 +40,7 @@ export async function loadAllPermissions() {
             const escalated = ticket.exists("braf:escalation") && ticket.get("braf:escalation").value !== null
 
             for (const admin of admins.concat(readAdmins)){
-                if (escalated && admin === "1531920208921366608") continue
+                if (escalated && admin !== "1531912410946673134") continue
                 if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) return
                 const role = await mainServer.roles.fetch(admin)
                 if (!role) return opendiscord.log("Unable to register permission for ticket admin!", "error", [
