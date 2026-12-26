@@ -62,7 +62,7 @@ async function sendActivityLogEntry(ticketId:string, type:string, actorId:string
         return false
     }
     const detailFields = Object.entries(details ?? {})
-        .filter(([key]) => key !== "messageId")
+        .filter(([key]) => !["messageId", "discordLogSent", "discordLogNextAttemptAt"].includes(key))
         .slice(0, 5)
         .map(([key, value]) => ({name:key, value:String(value).slice(0, 900), inline:true}))
     const embed = new discord.EmbedBuilder()
@@ -318,7 +318,6 @@ async function monitorTickets() {
             if (!metrics.feedbackSent && (metrics.feedbackNextAttemptAt ?? 0) <= Date.now()) {
                 await sendTicketFeedbackRequest(ticket)
             }
-            await saveMetrics(ticket.id.value, metrics)
             continue
         }
 
