@@ -283,11 +283,18 @@ function getStaffRoleIds(ticket:api.ODTicket, guild:discord.Guild):string[] {
 
 async function syncRecentMessages(channel:discord.TextChannel, ticket:api.ODTicket, metrics:TicketMetrics) {
     if (metrics.bootId === bootId) return
-    const messages = await channel.messages.fetch({limit:50}).catch(() => null)
-    if (messages) {
-        const ordered = [...messages.values()].sort((a,b) => a.createdTimestamp - b.createdTimestamp)
-        for (const message of ordered) await applyMessageToMetrics(message, ticket, metrics)
+    const collected:discord.Message[] = []
+    let before:string | undefined
+    for (let page = 0; page < 100; page++) {
+        const batch = await channel.messages.fetch({limit:100, ...(before ? {before} : {})}).catch(() => null)
+        if (!batch || batch.size === 0) break
+        collected.push(...batch.values())
+        const oldest = batch.reduce((value, message) => message.createdTimestamp < value.createdTimestamp ? message : value)
+        if (oldest.createdTimestamp <= metrics.openedAt || batch.size < 100) break
+        before = oldest.id
     }
+    const ordered = collected.sort((a,b) => a.createdTimestamp - b.createdTimestamp)
+    for (const message of ordered) await applyMessageToMetrics(message, ticket, metrics)
     metrics.bootId = bootId
 }
 
