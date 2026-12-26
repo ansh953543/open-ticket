@@ -295,7 +295,7 @@ async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInterac
         return
     }
     if (metrics.feedbackReportSent) {
-        await interaction.update({components:buildFeedbackComponents(ticketId, ratings, true)})
+    await interaction.update({content:"**BRAF Support – Feedback Request**\\n\\nThank you. Your feedback has been successfully submitted. Your responses have been recorded.", components:buildFeedbackComponents(ticketId, ratings, true)})
         return
     }
     metrics.feedbackSubmittedAt = metrics.feedbackSubmittedAt ?? Date.now()
