@@ -63,7 +63,7 @@ async function sendActivityLogEntry(ticketId:string, type:string, actorId:string
     const embed = new discord.EmbedBuilder()
         .setColor(0xf8ab00)
         .setTitle("BRAF Ticket Activity")
-        .setDescription("**Ticket:** <#" + ticketId + ">\\n**Action:** " + type.replace(/_/g, " ") + "\\n**Actor:** <@" + actorId + ">")
+        .setDescription("**Ticket:** <#" + ticketId + ">\n**Action:** " + type.replace(/_/g, " ") + "\n**Actor:** <@" + actorId + ">")
         .setTimestamp(new Date(timestamp))
     if (detailFields.length) embed.addFields(detailFields)
     await channel.send({embeds:[embed], allowedMentions:{parse:[]}}).catch(() => {
@@ -256,7 +256,9 @@ async function monitorTickets() {
         const creatorId = ticket.get("opendiscord:opened-by").value
         if (!creatorId) continue
         const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
-        const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
+        const storedMetrics = await getMetrics(ticket.id.value)
+        const metrics = storedMetrics ?? createInitialMetrics(creatorId, openedAt)
+        if (!storedMetrics) await recordActivity(ticket.id.value, "ticket_opened", creatorId, openedAt)
 
         if (metrics.bootId !== bootId) await syncRecentMessages(channel, ticket, metrics)
 
