@@ -199,8 +199,8 @@ export async function registerModalComponents() {
 
     //BRAF ESCALATE TICKET REASON
     modals.add(new api.ODComponentFactory("braf:escalate-ticket-reason"))
-    modals.get("braf:escalate-ticket-reason").workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params) => {
-        const {channel, message} = params
+    modals.get("braf:escalate-ticket-reason")!.workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params) => {
+        const {channel, message} = params as {channel:discord.TextChannel, message:discord.Message}
         const modal = instance.setComponent(new api.ODModalComponent("braf:escalate-ticket-reason", {
             customId:"braf:escalate-ticket-reason|" + channel.id + "|" + message.id,
             title:"Escalate ticket to Ownership"
