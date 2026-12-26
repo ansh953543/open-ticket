@@ -19,6 +19,7 @@ export async function loadAllTasks() {
     loadPanelAutoUpdateTasks()
     loadDatabaseSaversTasks()
     loadAutoTasks()
+    await (await import("./brafTicketFeatures.js")).registerBrafTicketFeaturesTasks()
 }
 
 export async function loadCommandErrorHandlingTasks() {

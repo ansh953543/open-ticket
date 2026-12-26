@@ -155,6 +155,7 @@ export async function registerActions() {
             }
             ticket.get("opendiscord:busy").value = false
             await opendiscord.events.get("afterTicketClosed").emit([ticket, user, channel, reason])
+            await (await import("../data/framework/brafTicketFeatures.js")).sendTicketFeedbackRequest(ticket)
 
             //update channel topic
             await opendiscord.actions.get("opendiscord:update-ticket-topic").run("ticket-action", {guild, channel, user, ticket, sendMessage:false, newTopic:null})
