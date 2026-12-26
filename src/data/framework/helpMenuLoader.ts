@@ -4,6 +4,7 @@ const lang = opendiscord.languages
 
 export async function loadAllHelpMenuCategories() {
     const helpmenu = opendiscord.helpmenu
+    helpmenu.categoriesPerPage = 7 //show all categories (and all commands) on one page
 
     helpmenu.add(new api.ODHelpMenuCategory("opendiscord:general", 5, utilities.emojiTitle("📎", lang.getTranslation("helpMenu.categories.general"))))
     helpmenu.add(new api.ODHelpMenuCategory("opendiscord:ticket-basic", 4, utilities.emojiTitle("🎫", lang.getTranslation("helpMenu.categories.basicTicket"))))
