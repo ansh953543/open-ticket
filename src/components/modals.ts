@@ -197,6 +197,26 @@ export async function registerModalComponents() {
         modal.addComponent(reasonComponent, "end")
     }))
 
+    //BRAF ESCALATE TICKET REASON
+    modals.add(new api.ODComponentFactory("braf:escalate-ticket-reason"))
+    modals.get("braf:escalate-ticket-reason").workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params) => {
+        const {channel, message} = params
+        const modal = instance.setComponent(new api.ODModalComponent("braf:escalate-ticket-reason", {
+            customId:"braf:escalate-ticket-reason|" + channel.id + "|" + message.id,
+            title:"Escalate ticket to Ownership"
+        }))
+        const reasonComponent = new api.ODLabelComponent("reason", {
+            title:"Escalation reason",
+            description:"Explain why this ticket needs Ownership review."
+        })
+        reasonComponent.setComponent(new api.ODParagraphInputComponent("reason", {
+            customId:"reason",
+            required:true,
+            placeholder:"Enter the reason for escalation..."
+        }))
+        modal.addComponent(reasonComponent, "end")
+    }))
+
     //CLAIM TICKET REASON
     modals.add(new api.ODComponentFactory("opendiscord:claim-ticket-reason"))
     modals.get("opendiscord:claim-ticket-reason").workers.add(new api.ODWorker("opendiscord:claim-ticket-reason", 0, async (instance, params, origin) => {
