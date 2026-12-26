@@ -960,30 +960,15 @@ const transcriptEmbeds = () => {
     //TRANSCRIPT HTML READY
     embeds.add(new api.ODEmbed("opendiscord:transcript-html-ready"))
     embeds.get("opendiscord:transcript-html-ready").workers.add(new api.ODWorker("opendiscord:transcript-html-ready", 0, async (instance, params, origin) => {
-        const {guild, channel, user, ticket, compiler, result} = params
+        const {channel, ticket, result} = params
         const transcriptConfig = opendiscord.configs.get("opendiscord:transcripts")
 
         instance.setColor(transcriptConfig.data.embedSettings.customColor ? transcriptConfig.data.embedSettings.customColor : generalConfig.data.mainColor)
-        instance.setTitle(utilities.emojiTitle("📄", lang.getTranslation("transcripts.success.ready")))
+        instance.setTitle("📄 BRAF | Ticket Transcript Archived")
+        instance.setDescription("The ticket conversation has been archived. Use the button below to view the complete transcript.")
         instance.setTimestamp(new Date())
-        instance.addFields({name:lang.getTranslation("params.uppercase.ticket") + ":", value:"#" + channel.name, inline:false})
         if (result.data) instance.setUrl(result.data.url)
-
-        const creatorId = ticket.get("opendiscord:opened-by").value
-        if (creatorId){
-            try {
-                const creator = await channel.client.users.fetch(creatorId)
-                instance.addFields({name:lang.getTranslation("params.uppercase.creator") + ":", value:creator.username + " (" + discord.userMention(creator.id) + ")"})
-                instance.setThumbnail(creator.displayAvatarURL())
-            }catch {}
-        }
-
-        if (origin === "channel") instance.setDescription(lang.getTranslationWithParams("transcripts.success.createdChannel", [lang.getTranslation("params.lowercase.html")]))
-        else if (origin === "creator-dm") instance.setDescription(lang.getTranslationWithParams("transcripts.success.createdCreator", [lang.getTranslation("params.lowercase.html")]))
-        else if (origin === "participant-dm") instance.setDescription(lang.getTranslationWithParams("transcripts.success.createdParticipant", [lang.getTranslation("params.lowercase.html")]))
-        else if (origin === "active-admin-dm") instance.setDescription(lang.getTranslationWithParams("transcripts.success.createdActiveAdmin", [lang.getTranslation("params.lowercase.html")]))
-        else if (origin === "every-admin-dm") instance.setDescription(lang.getTranslationWithParams("transcripts.success.createdEveryAdmin", [lang.getTranslation("params.lowercase.html")]))
-        else instance.setDescription(lang.getTranslationWithParams("transcripts.success.createdOther", [lang.getTranslation("params.lowercase.html")]))
+        instance.addFields({name:"Ticket", value:"#" + channel.name, inline:true})
     }))
 
     //TRANSCRIPT HTML PROGRESS

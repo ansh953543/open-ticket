@@ -6,6 +6,7 @@ import * as discord from "discord.js"
 
 const globalDatabase = opendiscord.databases.get("opendiscord:global")
 const OWNERSHIP_ROLE_ID = "1531912410946863134"
+const FEEDBACK_CHANNEL_ID = "1521789366685663274"
 const METRICS_CATEGORY = "braf:ticket-metrics"
 const ACTIVITY_CATEGORY = "braf:ticket-activity"
 const INACTIVITY_ALERT_MS = 8 * 60 * 60 * 1000
@@ -40,6 +41,7 @@ type TicketMetrics = {
     responseCycleCount?: number
     feedbackRatings?: FeedbackRatings
     feedbackSubmittedAt?: number | null
+    feedbackReportSent?: boolean
     bootId?: number
 }
 
@@ -53,26 +55,24 @@ async function saveMetrics(ticketId:string, metrics:TicketMetrics) {
 }
 
 async function sendActivityLogEntry(ticketId:string, type:string, actorId:string, timestamp:number, details?:Record<string,unknown>):Promise<boolean> {
+    // The archive channel is reserved for ticket closure/deletion records only.
+    if (type !== "ticket_closed" && type !== "ticket_deleted") return true
     const logChannelId = opendiscord.env.getVariable("BRAF_TICKET_ACTIVITY_CHANNEL_ID") ?? ""
     const guild = opendiscord.client.mainServer
     if (!logChannelId || !guild) return false
     const channel = await opendiscord.client.fetchTextChannel(logChannelId).catch(() => null)
     if (!channel || channel.isDMBased() || channel.guild.id !== guild.id) {
-        opendiscord.log("BRAF ticket activity log destination must be a text channel in the configured BRAF server.", "warning")
+        opendiscord.log("BRAF ticket archive destination must be a text channel in the configured BRAF server.", "warning")
         return false
     }
-    const detailFields = Object.entries(details ?? {})
-        .filter(([key]) => !["messageId", "discordLogSent", "discordLogNextAttemptAt"].includes(key))
-        .slice(0, 5)
-        .map(([key, value]) => ({name:key, value:String(value).slice(0, 900), inline:true}))
     const embed = new discord.EmbedBuilder()
-        .setColor(0xf8ab00)
-        .setTitle("BRAF Ticket Activity")
-        .setDescription("**Ticket:** <#" + ticketId + ">\n**Action:** " + type.replace(/_/g, " ") + "\n**Actor:** <@" + actorId + ">")
+        .setColor(type === "ticket_deleted" ? 0xed4245 : 0xf8ab00)
+        .setTitle(type === "ticket_deleted" ? "BRAF | Ticket Deleted" : "BRAF | Ticket Closed")
+        .setDescription("**Ticket:** <#" + ticketId + ">\n**Action by:** <@" + actorId + ">")
         .setTimestamp(new Date(timestamp))
-    if (detailFields.length) embed.addFields(detailFields)
+    if (typeof details?.reason === "string" && details.reason.trim()) embed.addFields({name:"Reason", value:details.reason.slice(0, 900)})
     return await channel.send({embeds:[embed], allowedMentions:{parse:[]}}).then(() => true).catch(() => {
-        opendiscord.log("Unable to post a BRAF ticket activity entry; retry scheduled.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
+        opendiscord.log("Unable to post a BRAF ticket archive entry; retry scheduled.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
         return false
     })
 }
@@ -188,19 +188,19 @@ async function applyMessageToMetrics(message:discord.Message, ticket:api.ODTicke
     }
 }
 
-function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings) {
+function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings, reportSent = false) {
     const definitions = [
         {key:"staff", label:"Staff Performance"},
         {key:"experience", label:"Support Experience"},
         {key:"system", label:"Overall System"}
     ] as const
-    return definitions.map((definition) => {
+    const rows:discord.ActionRowBuilder<discord.StringSelectMenuBuilder | discord.ButtonBuilder>[] = definitions.map((definition) => {
         const menu = new discord.StringSelectMenuBuilder()
             .setCustomId("braf-feedback|" + ticketId + "|" + definition.key)
-            .setPlaceholder(ratings[definition.key] ? definition.label + " rated: " + ratings[definition.key] + "/5" : "Rate " + definition.label)
+            .setPlaceholder(typeof ratings[definition.key] === "number" ? definition.label + " rated: " + ratings[definition.key] + "/5" : "Rate " + definition.label)
             .setMinValues(1)
             .setMaxValues(1)
-            .setDisabled(typeof ratings[definition.key] === "number")
+            .setDisabled(typeof ratings[definition.key] === "number" || reportSent)
             .addOptions(
                 {label:"1 - Poor", value:"1"},
                 {label:"2 - Fair", value:"2"},
@@ -208,8 +208,19 @@ function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings) {
                 {label:"4 - Very Good", value:"4"},
                 {label:"5 - Excellent", value:"5"}
             )
-        return new discord.ActionRowBuilder<discord.StringSelectMenuBuilder>().addComponents(menu).toJSON()
+        return new discord.ActionRowBuilder<discord.StringSelectMenuBuilder | discord.ButtonBuilder>().addComponents(menu)
     })
+    const complete = definitions.every((definition) => typeof ratings[definition.key] === "number")
+    if (complete) {
+        const submit = new discord.ButtonBuilder()
+            .setCustomId("braf-feedback-submit|" + ticketId)
+            .setLabel(reportSent ? "Feedback Submitted" : "Submit Feedback")
+            .setStyle(discord.ButtonStyle.Success)
+            .setEmoji("📨")
+            .setDisabled(reportSent)
+        rows.push(new discord.ActionRowBuilder<discord.StringSelectMenuBuilder | discord.ButtonBuilder>().addComponents(submit))
+    }
+    return rows.map((row) => row.toJSON())
 }
 
 export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
@@ -227,8 +238,8 @@ export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
             const responder = await opendiscord.client.client.users.fetch(metrics.staffResponderId).catch(() => null)
             staffLabel = responder ? "The first recorded staff responder was **" + responder.username + "** (<@" + metrics.staffResponderId + ">)." : "The first recorded staff responder was <@" + metrics.staffResponderId + ">."
         }
-        const message = "**BRAF Support – Feedback Request**\n\nYour ticket has been successfully closed.\n\n" + staffLabel + "\n\nWe would appreciate your feedback to help us maintain and improve our support standards.\n\nPlease take a moment to rate:\n\n1. **Staff Performance:** How would you rate the staff member who handled your ticket?\n2. **Support Experience:** How was your overall experience with our support team?\n3. **Overall System:** How would you rate the BRAF ticket support system?\n\nYour feedback is entirely optional and will be used to improve our services.\n\nThank you for your time and cooperation.\n\n**British Royal Armed Forces | Support Department**"
-        await creator.send({content:message, components:buildFeedbackComponents(ticket.id.value, metrics.feedbackRatings ?? {})})
+        const message = "**BRAF SUPPORT | FEEDBACK**\n\nThank you for contacting the British Royal Armed Forces. Your ticket has now been closed.\n\n" + staffLabel + "\n\nPlease rate all three areas below. Your selections will remain saved while you complete the form. Once all three are selected, press **Submit Feedback** to send your response.\n\n**Your feedback is optional and will be used to improve BRAF support.**"
+        await creator.send({content:message, components:buildFeedbackComponents(ticket.id.value, metrics.feedbackRatings ?? {}, metrics.feedbackReportSent ?? false)})
         metrics.feedbackSent = true
         metrics.feedbackNextAttemptAt = undefined
         await saveMetrics(ticket.id.value, metrics)
@@ -251,26 +262,66 @@ async function handleFeedbackInteraction(interaction:discord.StringSelectMenuInt
     const ticketId = parts[1]
     const category = parts[2] as keyof FeedbackRatings
     if (!["staff", "experience", "system"].includes(category)) return
-
     const metrics = await getMetrics(ticketId)
     if (!metrics || interaction.user.id !== metrics.creatorId) {
         await interaction.reply({content:"This feedback form is not assigned to your account.", ephemeral:true})
+        return
+    }
+    if (metrics.feedbackSubmittedAt || metrics.feedbackReportSent) {
+        await interaction.reply({content:"This feedback has already been submitted and is closed.", ephemeral:true})
         return
     }
     const rating = Number(interaction.values[0])
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return
     metrics.feedbackRatings = metrics.feedbackRatings ?? {}
     metrics.feedbackRatings[category] = rating
-    const complete = ["staff", "experience", "system"].every((key) => typeof metrics.feedbackRatings?.[key as keyof FeedbackRatings] === "number")
-    if (complete) metrics.feedbackSubmittedAt = Date.now()
     await saveMetrics(ticketId, metrics)
-    await recordActivity(ticketId, "feedback_rating_submitted", interaction.user.id, Date.now(), {category, rating})
-    await interaction.update({
-        content:complete
-            ? "**BRAF Support – Feedback Received**\n\nThank you for taking the time to share your feedback. Your responses have been recorded and will help us improve our support standards."
-            : "**BRAF Support – Feedback Request**\n\nThank you. Your rating has been recorded. You may complete the remaining sections below whenever convenient.",
-        components:buildFeedbackComponents(ticketId, metrics.feedbackRatings)
-    })
+    // Update only the controls; omitting content keeps the original feedback request intact.
+    await interaction.update({components:buildFeedbackComponents(ticketId, metrics.feedbackRatings)})
+}
+
+async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInteraction) {
+    const parts = interaction.customId.split("|")
+    if (parts.length !== 2 || parts[0] !== "braf-feedback-submit") return
+    const ticketId = parts[1]
+    const metrics = await getMetrics(ticketId)
+    if (!metrics || interaction.user.id !== metrics.creatorId) {
+        await interaction.reply({content:"This feedback form is not assigned to your account.", ephemeral:true})
+        return
+    }
+    const ratings = metrics.feedbackRatings ?? {}
+    if (!["staff", "experience", "system"].every((key) => typeof ratings[key as keyof FeedbackRatings] === "number")) {
+        await interaction.reply({content:"Please complete all three ratings before submitting.", ephemeral:true})
+        return
+    }
+    if (metrics.feedbackReportSent) {
+        await interaction.update({components:buildFeedbackComponents(ticketId, ratings, true)})
+        return
+    }
+    metrics.feedbackSubmittedAt = metrics.feedbackSubmittedAt ?? Date.now()
+    await saveMetrics(ticketId, metrics)
+    const channel = await opendiscord.client.fetchTextChannel(FEEDBACK_CHANNEL_ID).catch(() => null)
+    const guild = opendiscord.client.mainServer
+    if (!channel || channel.isDMBased() || !guild || channel.guild.id !== guild.id) {
+        await interaction.reply({content:"Your ratings are saved, but the BRAF feedback channel is unavailable. Please contact the support team.", ephemeral:true})
+        return
+    }
+    const embed = new discord.EmbedBuilder()
+        .setColor(0xf8ab00)
+        .setTitle("BRAF Support | Feedback Received")
+        .setDescription("A ticket feedback form has been submitted.")
+        .addFields(
+            {name:"Ticket ID", value:ticketId, inline:true},
+            {name:"Member", value:"<@" + metrics.creatorId + ">", inline:true},
+            {name:"Staff Performance", value:String(ratings.staff) + "/5", inline:true},
+            {name:"Support Experience", value:String(ratings.experience) + "/5", inline:true},
+            {name:"Overall System", value:String(ratings.system) + "/5", inline:true}
+        )
+        .setTimestamp(new Date(metrics.feedbackSubmittedAt))
+    await channel.send({embeds:[embed], allowedMentions:{parse:[]}})
+    metrics.feedbackReportSent = true
+    await saveMetrics(ticketId, metrics)
+    await interaction.update({components:buildFeedbackComponents(ticketId, ratings, true)})
 }
 
 function getStaffRoleIds(ticket:api.ODTicket, guild:discord.Guild):string[] {
@@ -388,6 +439,10 @@ export function registerBrafTicketFeaturesTasks() {
             if (interaction.isStringSelectMenu() && interaction.customId.startsWith("braf-feedback|")) {
                 await handleFeedbackInteraction(interaction).catch(() => {
                     if (!interaction.replied && !interaction.deferred) interaction.reply({content:"Unable to save your feedback right now. Please try again later.", ephemeral:true}).catch(() => null)
+                })
+            } else if (interaction.isButton() && interaction.customId.startsWith("braf-feedback-submit|")) {
+                await handleFeedbackSubmitInteraction(interaction).catch(() => {
+                    if (!interaction.replied && !interaction.deferred) interaction.reply({content:"Unable to submit your feedback right now. Your ratings remain saved; please try again.", ephemeral:true}).catch(() => null)
                 })
             }
         })

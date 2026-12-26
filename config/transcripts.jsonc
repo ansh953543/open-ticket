@@ -11,21 +11,21 @@
  */
 {
     "general":{
-        "enabled":false,
+        "enabled":true,
         
         /* Choose which users and channel get the generated transcript. */
-        "enableChannel":false,
+        "enableChannel":true,
         "enableCreatorDM":false,
         "enableParticipantDM":false,
         "enableActiveAdminDM":false,
         "enableEveryAdminDM":false,
         
-        "channel":"", //Where to send transcripts. Leave empty when disabled.
+        "channel":"1521789367583117415", //BRAF transcript archive channel.
         "mode":"html" //The type of transcript to use. Choices: html, text
     },
     "embedSettings":{
         /* Customise the embed which contains the generated transcript file or URL. */
-        "customColor":"#f8ab00", //Leave empty to use default color
+        "customColor":"#f8ba00", //Leave empty to use default color
         "listAllParticipants":false,
         "includeTicketStats":false
     },
@@ -44,22 +44,22 @@
     "htmlTranscriptStyle":{
         /* Customise layout of the HTML transcripts. */
         "background":{
-            "enableCustomBackground":false,
-            "backgroundColor":"#f8ba00", //Leave empty to use Open Ticket color (#f8ba00)
+            "enableCustomBackground":true,
+            "backgroundColor":"#17181d", //Leave empty to use Open Ticket color (#f8ba00)
             "backgroundImage":"https://www.example.com/image.png" //Image URL to fill entire background. Leave empty to disable
         },
         "header":{
-            "enableCustomHeader":false,
-            "backgroundColor":"#202225",
+            "enableCustomHeader":true,
+            "backgroundColor":"#202127",
             "decoColor":"#f8ba00",
             "textColor":"#ffffff"
         },
         "stats":{
-            "enableCustomStats":false,
-            "backgroundColor":"#202225",
-            "keyTextColor":"#737373",
+            "enableCustomStats":true,
+            "backgroundColor":"#202127",
+            "keyTextColor":"#b5b7c0",
             "valueTextColor":"#ffffff",
-            "hideBackgroundColor":"#40444a",
+            "hideBackgroundColor":"#343640",
             "hideTextColor":"#ffffff"
         },
         "favicon":{
