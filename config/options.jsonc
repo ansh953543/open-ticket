@@ -97,7 +97,8 @@
         },
         "questions": [],
         "ticketAdmins": [
-            "1531912410946863134"
+            "1531912410946863134",
+            "1531920208921366608"
         ],
         "readonlyAdmins": [],
         "allowCreationByBlacklistedUsers": false,
@@ -138,7 +139,8 @@
                 "@here": false,
                 "@everyone": false,
                 "custom": [
-                    "1531912410946863134"
+                    "1531912410946863134",
+                    "1531920208921366608"
                 ]
             }
         },
@@ -263,7 +265,8 @@
         },
         "questions": [],
         "ticketAdmins": [
-            "1531912410946863134"
+            "1531912410946863134",
+            "1531920208921366608"
         ],
         "readonlyAdmins": [],
         "allowCreationByBlacklistedUsers": false,
@@ -304,7 +307,8 @@
                 "@here": false,
                 "@everyone": false,
                 "custom": [
-                    "1531912410946863134"
+                    "1531912410946863134",
+                    "1531920208921366608"
                 ]
             }
         },
