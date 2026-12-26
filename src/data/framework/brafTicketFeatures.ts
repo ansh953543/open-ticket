@@ -82,6 +82,7 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
     const current = rows.find((row:any) => row.key === ticketId)?.value ?? []
     const events = Array.isArray(current) ? current : []
     if (details?.messageId && events.some((event:any) => event.messageId === details.messageId)) return
+    if (type === "ticket_closed" && events.some((event:any) => event.type === "ticket_closed")) return
     const event:any = {type, actorId, timestamp, discordLogSent:false, ...(details ?? {})}
     events.push(event)
     await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
