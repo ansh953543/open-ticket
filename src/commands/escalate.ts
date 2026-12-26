@@ -13,7 +13,6 @@ async function canEscalate(guild:discord.Guild, user:discord.User) {
 }
 
 export async function registerActions() {
-    opendiscord.actions.add(new api.ODAction("braf:escalate-ticket"))
     const escalationAction = new api.ODAction("braf:escalate-ticket")
     opendiscord.actions.add(escalationAction)
     escalationAction.workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
