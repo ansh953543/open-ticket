@@ -73,8 +73,8 @@ export async function registerActions() {
         ticket.get("opendiscord:busy").value = true
         try {
             await channel.permissionOverwrites.set(permissions)
-            ticket.option.get("opendiscord:admins").value = [OWNERSHIP_ROLE_ID]
-            ticket.option.get("opendiscord:admins-readonly").value = []
+            // Do not mutate ticket.option: option objects are shared by every ticket of this type.
+            // The escalated channel's actual overwrites above are the source of truth.
             ticket.get("opendiscord:participants").value = [{type:"user", id:creatorId}]
             ticket.get("opendiscord:participants").refreshDatabase()
 
@@ -119,10 +119,10 @@ export async function registerButtonResponders() {
 }
 
 export async function registerModalResponders() {
-    opendiscord.responders.modals.add(new api.ODModalResponder("braf:escalate-ticket-reason", /^braf:escalate-ticket-reason\\|([^|]+)\\|([^|]+)/))
+    opendiscord.responders.modals.add(new api.ODModalResponder("braf:escalate-ticket-reason", /^braf:escalate-ticket-reason\|([^|]+)\|([^|]+)/))
     opendiscord.responders.modals.get("braf:escalate-ticket-reason").workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params, origin, cancel) => {
         const {guild, user} = instance
-        const match = /^braf:escalate-ticket-reason\\|([^|]+)\\|([^|]+)/.exec(instance.interaction.customId)
+        const match = /^braf:escalate-ticket-reason\|([^|]+)\|([^|]+)/.exec(instance.interaction.customId)
         if (!match || !guild || !(await canEscalate(guild, user))) return cancel()
         const channel = await opendiscord.client.fetchTextChannel(match[1])
         if (!channel || channel.isDMBased()) return cancel()
