@@ -168,6 +168,16 @@ const ticketButtons = () => {
         instance.setLabel(lang.getTranslation("actions.buttons.create"))
     }))
 
+    //BRAF ESCALATE TICKET
+    buttons.add(new api.ODButton("braf:escalate-ticket"))
+    buttons.get("braf:escalate-ticket").workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance) => {
+        instance.setMode("button")
+        instance.setCustomId("braf:escalate-ticket")
+        instance.setColor("red")
+        instance.setEmoji("📤")
+        instance.setLabel("Escalate to Ownership")
+    }))
+
     //CLOSE TICKET
     buttons.add(new api.ODButton("opendiscord:close-ticket"))
     buttons.get("opendiscord:close-ticket").workers.add(new api.ODWorker("opendiscord:close-ticket", 0, async (instance, params, origin) => {
