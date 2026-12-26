@@ -552,7 +552,9 @@ const ticketEmbeds = () => {
         if (embedOptions.thumbnail) instance.setThumbnail(embedOptions.thumbnail)
         if (embedOptions.image) instance.setImage(embedOptions.image)
         if (embedOptions.timestamp) instance.setTimestamp(new Date())
-        if (embedOptions.description) instance.setDescription(embedOptions.description)
+        const priorityNote = generalConfig.data.ticketSystem.askPriorityOnTicketCreation ? "**Note:** The ticket creator can only change the priority once." : ""
+        const description = [embedOptions.description, priorityNote].filter(Boolean).join("\n\n")
+        if (description) instance.setDescription(description)
 
         if (ticket.option.get("opendiscord:questions").value.length > 0){
             //show config fields if mixing is allowed
