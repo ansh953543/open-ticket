@@ -11,16 +11,16 @@
  */
 {
     "general":{
-        "enabled":true,
+        "enabled":false,
         
         /* Choose which users and channel get the generated transcript. */
-        "enableChannel":true,
+        "enableChannel":false,
         "enableCreatorDM":false,
         "enableParticipantDM":false,
         "enableActiveAdminDM":false,
         "enableEveryAdminDM":false,
         
-        "channel":"1521789366685663274", //Where to send transcripts. Leave empty when disabled.
+        "channel":"", //Where to send transcripts. Leave empty when disabled.
         "mode":"html" //The type of transcript to use. Choices: html, text
     },
     "embedSettings":{
