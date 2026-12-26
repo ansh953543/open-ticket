@@ -6,6 +6,15 @@ import * as discord from "discord.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
+/**Ticket property: has the ticket creator used their one priority change? */
+const CREATOR_PRIORITY_USED = "braf:creator-priority-used"
+
+function setCreatorPriorityUsed(ticket:api.ODTicket, value:boolean) {
+    const data = ticket.get(CREATOR_PRIORITY_USED)
+    if (data) data.value = value
+    else ticket.add(new api.ODTicketData(CREATOR_PRIORITY_USED, value))
+}
+
 export async function registerCommandResponders() {
     //PRIORITY COMMAND RESPONDER
     opendiscord.responders.commands.add(new api.ODCommandResponder("opendiscord:priority", generalConfig.data.prefix, "priority"))
@@ -79,11 +88,18 @@ export async function registerDropdownResponders() {
         }
 
         //responder checks
-        const hasPerms = await openticketUtils.replyHasPermissions(instance, origin, "priority")
-        if (!hasPerms) return cancel()
-
         const isInGuild = await openticketUtils.replyIsInGuild(instance, origin)
         if (!isInGuild || !guild || channel.isDMBased()) return cancel()
+
+        //staff can always change the priority, the ticket creator only once
+        const permissionMode = generalConfig.data.permissions.priority
+        const staffPerms = await opendiscord.permissions.checkCommandPerms(permissionMode, "support", user, instance.member, channel, guild)
+        const isStaff = staffPerms.hasPerms && staffPerms.isAdmin
+        const isCreator = permissionMode !== "none" && opendiscord.tickets.get(channel.id)?.get("opendiscord:opened-by").value === user.id
+        if (!isStaff && !isCreator){
+            const hasPerms = await openticketUtils.replyHasPermissions(instance, origin, "priority")
+            if (!hasPerms) return cancel()
+        }
 
         const state = await openticketUtils.replyInteractiveMessageState(instance, origin, channel, message, "/priority")
         if (!state) return cancel()
@@ -98,9 +114,28 @@ export async function registerDropdownResponders() {
         const originalMsgOrigin = state.data.messageOrigin
         const originalMsgType = state.data.messageType
 
+        //limit the ticket creator to a single change (no await between check & set, so double clicks can't pass twice)
+        const limited = !isStaff
+        if (limited){
+            const used = ticket.exists(CREATOR_PRIORITY_USED) && ticket.get(CREATOR_PRIORITY_USED)?.value === true
+            const unchanged = ticket.get("opendiscord:priority").value === priority.priority
+            if (used || unchanged){
+                const error = used ? "As the ticket creator you can only change the priority once. Please ask a staff member if it needs to change again." : "This ticket already has that priority."
+                await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error").build("button", {guild, channel, user, layout:"simple", error, customTitle:"Priority Not Changed"}))
+                return cancel()
+            }
+            setCreatorPriorityUsed(ticket, true)
+        }
+
         //start changing ticket priority
-        await instance.defer("reply", false)
-        await opendiscord.actions.get("opendiscord:update-ticket-priority").run("other", {guild, channel, user, ticket, newPriority:priority, sendMessage:false, reason:null})
+        try{
+            await instance.defer("reply", false)
+            await opendiscord.actions.get("opendiscord:update-ticket-priority").run("other", {guild, channel, user, ticket, newPriority:priority, sendMessage:false, reason:null})
+        }finally{
+            //give the creator their change back when it failed
+            if (limited && ticket.get("opendiscord:priority").value !== priority.priority) setCreatorPriorityUsed(ticket, false)
+        }
         await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:priority-set").build("other", {guild, channel, user, ticket, priority, reason:null}))
+        if (limited) await instance.interaction.followUp({content:"As the ticket creator you can only change the priority once, and you have now used it.", flags:discord.MessageFlags.Ephemeral})
     }))
 }

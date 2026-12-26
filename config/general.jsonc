@@ -82,7 +82,7 @@
         
         "replyOnTicketCreation":true, //Reply with a msg when a ticket is created
         "replyOnReactionRole":true, //Reply with a msg when a reaction role is used
-        "askPriorityOnTicketCreation":false, //Show a dropdown to select priority
+        "askPriorityOnTicketCreation":true, //Show a dropdown to select priority
         "removeParticipantsOnClose":false, //Remove non-admins when ticket is closed
         "disableAutocloseAfterReopen":true, //Disable autoclose after ticket got reopened
         "autodeleteRequiresClosedTicket":true, //A ticket must be closed before autodelete works
