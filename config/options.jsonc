@@ -43,7 +43,7 @@
             "embed": {
                 "enabled": true,
                 "title": "General Support Ticket",
-                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.",
+                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.\n\n**Ticket Submission Format**\n1. Roblox/Discord username:\n2. Subject of your inquiry:\n3. Describe your issue:\n4. Relevant screenshots or evidence:",
                 "customColor": "#f8ab00",
                 "image": "",
                 "thumbnail": "",
@@ -128,7 +128,7 @@
             "embed": {
                 "enabled": true,
                 "title": "Staff Report Ticket",
-                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.",
+                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.\n\n**Staff Report Format**\n1. Your username:\n2. Staff member's username:\n3. What happened?\n4. When did it happen?\n5. Evidence/screenshots:",
                 "customColor": "#f8ab00",
                 "image": "",
                 "thumbnail": "",
@@ -212,7 +212,7 @@
             "embed": {
                 "enabled": true,
                 "title": "Appeal Ticket",
-                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.",
+                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.\n\n**Appeal Format**\n1. Your username:\n2. What action are you appealing?\n3. Why should your appeal be accepted?\n4. Additional explanation:\n5. Supporting evidence:",
                 "customColor": "#f8ab00",
                 "image": "",
                 "thumbnail": "",
@@ -296,7 +296,7 @@
             "embed": {
                 "enabled": true,
                 "title": "Member Report Ticket",
-                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.",
+                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.\n\n**Member Report Format**\n1. Your username:\n2. Reported member's username:\n3. Reason for reporting:\n4. Description of the incident:\n5. Evidence/screenshots:",
                 "customColor": "#f8ab00",
                 "image": "",
                 "thumbnail": "",
@@ -381,7 +381,7 @@
             "embed": {
                 "enabled": true,
                 "title": "Developers Only Ticket",
-                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.",
+                "description": "Thank you for contacting BRAF. The appropriate team will review your ticket and assist you as soon as possible.\n\n**Developer Support Format**\n1. Your username:\n2. Project/system concerned:\n3. Describe the issue or request:\n4. Screenshots/error messages:\n5. Expected outcome:",
                 "customColor": "#f8ab00",
                 "image": "",
                 "thumbnail": "",
