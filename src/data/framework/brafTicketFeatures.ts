@@ -196,7 +196,7 @@ function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings, repor
         {key:"experience", label:"Support Experience"},
         {key:"system", label:"Overall System"}
     ] as const
-    const rows = definitions.map((definition) => {
+    const rows:discord.ActionRowBuilder<discord.StringSelectMenuBuilder | discord.ButtonBuilder>[] = definitions.map((definition) => {
         const menu = new discord.StringSelectMenuBuilder()
             .setCustomId("braf-feedback|" + ticketId + "|" + definition.key)
             .setPlaceholder(typeof ratings[definition.key] === "number" ? definition.label + " rated: " + ratings[definition.key] + "/5" : "Rate " + definition.label)
@@ -210,7 +210,7 @@ function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings, repor
                 {label:"4 - Very Good", value:"4"},
                 {label:"5 - Excellent", value:"5"}
             )
-        return new discord.ActionRowBuilder<discord.StringSelectMenuBuilder>().addComponents(menu).toJSON()
+        return new discord.ActionRowBuilder<discord.StringSelectMenuBuilder | discord.ButtonBuilder>().addComponents(menu)
     })
     const complete = definitions.every((definition) => typeof ratings[definition.key] === "number")
     if (complete) {
@@ -220,9 +220,9 @@ function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings, repor
             .setStyle(discord.ButtonStyle.Success)
             .setEmoji("📨")
             .setDisabled(reportSent)
-        rows.push(new discord.ActionRowBuilder<discord.ButtonBuilder>().addComponents(submit).toJSON())
+        rows.push(new discord.ActionRowBuilder<discord.StringSelectMenuBuilder | discord.ButtonBuilder>().addComponents(submit))
     }
-    return rows
+    return rows.map((row) => row.toJSON())
 }
 
 export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
