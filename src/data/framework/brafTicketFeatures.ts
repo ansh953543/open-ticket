@@ -40,7 +40,7 @@ type TicketMetrics = {
 
 async function getMetrics(ticketId:string):Promise<TicketMetrics|null> {
     const rows = await globalDatabase.getCategory(METRICS_CATEGORY) ?? []
-    return rows.find((row:any) => row.key === ticketId)?.value ?? null
+    return (rows.find((row:any) => row.key === ticketId)?.value as TicketMetrics | undefined) ?? null
 }
 
 async function saveMetrics(ticketId:string, metrics:TicketMetrics) {
@@ -142,11 +142,11 @@ function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings) {
                 {label:"4 - Very Good", value:"4"},
                 {label:"5 - Excellent", value:"5"}
             )
-        return new discord.ActionRowBuilder().addComponents(menu)
+        return new discord.ActionRowBuilder<discord.StringSelectMenuBuilder>().addComponents(menu).toJSON()
     })
 }
 
-export async function sendTicketFeedbackRequest(guild:discord.Guild, channel:discord.TextChannel, ticket:api.ODTicket) {
+export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
     const creatorId = ticket.get("opendiscord:opened-by").value
     if (!creatorId) return
     const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
