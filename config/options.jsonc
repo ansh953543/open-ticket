@@ -345,7 +345,7 @@
         "type": "ticket",
         "button": {
             "emoji": "💻",
-            "label": "Dev Only",
+            "label": "Developers",
             "color": "green"
         },
         "questions": [],
