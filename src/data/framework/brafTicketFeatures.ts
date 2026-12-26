@@ -106,7 +106,7 @@ async function applyMessageToMetrics(message:discord.Message, ticket:api.ODTicke
         return
     }
 
-    if (await isStaffMessage(message, ticket) && timestamp > metrics.lastStaffResponseAt && timestamp > metrics.lastUserMessageAt) {
+    if (await isStaffMessage(message, ticket) && metrics.lastStaffResponseAt < metrics.lastUserMessageAt && timestamp > metrics.lastUserMessageAt) {
         const responseTime = Math.max(0, timestamp - metrics.lastUserMessageAt)
         if (metrics.firstStaffResponseAt === null) {
             metrics.firstStaffResponseAt = timestamp
@@ -156,9 +156,8 @@ export async function sendTicketFeedbackRequest(guild:discord.Guild, channel:dis
     try {
         const creator = await opendiscord.client.client.users.fetch(creatorId)
         const message = "**BRAF Support – Feedback Request**\n\nYour ticket has been successfully closed.\n\nWe would appreciate your feedback to help us maintain and improve our support standards.\n\nPlease take a moment to rate:\n\n1. **Staff Performance:** How would you rate the staff member who handled your ticket?\n2. **Support Experience:** How was your overall experience with our support team?\n3. **Overall System:** How would you rate the BRAF ticket support system?\n\nYour feedback is entirely optional and will be used to improve our services.\n\nThank you for your time and cooperation.\n\n**British Royal Armed Forces | Support Department**"
-        const staffId = ticket.get("opendiscord:claimed-by").value ?? metrics.staffResponderId
         await creator.send({
-            content: staffId ? message + "\n\n**Staff member:** <@" + staffId + ">" : message,
+            content:message,
             components:buildFeedbackComponents(ticket.id.value, metrics.feedbackRatings ?? {})
         })
         metrics.feedbackSent = true
