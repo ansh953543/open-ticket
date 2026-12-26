@@ -54,6 +54,8 @@ export interface ODTicketIdMappings extends ODTicketIdConstraint {
     "opendiscord:topic":ODTicketData<string>,
     "opendiscord:message-sent":ODTicketData<boolean>,
     "opendiscord:admin-message-sent":ODTicketData<boolean>,
+    "braf:escalation":ODTicketData<{destinationType:string, destinationId:string, reason:string, escalatedBy:string, escalatedAt:number}|null>,
+    "braf:escalation-history":ODTicketData<{destinationType:string, destinationId:string, reason:string, escalatedBy:string, escalatedAt:number}[]>,
 }
 
 /**## ODTicketManager `class`
