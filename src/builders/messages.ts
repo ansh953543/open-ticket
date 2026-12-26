@@ -387,7 +387,8 @@ const ticketMessages = () => {
 
             //BRAF escalation control; the existing priority dropdown remains unchanged.
             const escalation = ticket.exists("braf:escalation") ? ticket.get("braf:escalation").value : null
-            if (!ticket.get("opendiscord:closed").value && !escalation) {
+            // Partnership tickets are already restricted to Ownership, so escalation is not applicable.
+            if (ticket.option.id.value !== "partnership" && !ticket.get("opendiscord:closed").value && !escalation) {
                 instance.addComponent(await buttons.getSafe("braf:escalate-ticket").build(origin, {guild, channel, user, ticket}))
             }
 
