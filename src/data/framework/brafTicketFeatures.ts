@@ -238,7 +238,7 @@ export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
             const responder = await opendiscord.client.client.users.fetch(metrics.staffResponderId).catch(() => null)
             staffLabel = responder ? "The first recorded staff responder was **" + responder.username + "** (<@" + metrics.staffResponderId + ">)." : "The first recorded staff responder was <@" + metrics.staffResponderId + ">."
         }
-        const message = "**BRAF SUPPORT | FEEDBACK**\n\nThank you for contacting the British Royal Armed Forces. Your ticket has now been closed.\n\n" + staffLabel + "\n\nPlease rate all three areas below. Your selections will remain saved while you complete the form. Once all three are selected, press **Submit Feedback** to send your response.\n\n**Your feedback is optional and will be used to improve BRAF support.**"
+        const message = "BRAF Support – Feedback Request\n\nYour ticket has been successfully closed.\n\nWe would appreciate your feedback to help us maintain and improve our support standards.\n\nPlease take a moment to rate:\n\n1. Staff Performance: How would you rate the staff member who handled your ticket?\n2. Support Experience: How was your overall experience with our support team?\n3. Overall System: How would you rate the BRAF ticket support system?\n\nYour feedback is entirely optional and will be used to improve our services.\n\nThank you for your time and cooperation.\n\nBritish Royal Armed Forces | Support Department"
         await creator.send({content:message, components:buildFeedbackComponents(ticket.id.value, metrics.feedbackRatings ?? {}, metrics.feedbackReportSent ?? false)})
         metrics.feedbackSent = true
         metrics.feedbackNextAttemptAt = undefined
