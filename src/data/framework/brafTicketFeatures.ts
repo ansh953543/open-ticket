@@ -55,26 +55,24 @@ async function saveMetrics(ticketId:string, metrics:TicketMetrics) {
 }
 
 async function sendActivityLogEntry(ticketId:string, type:string, actorId:string, timestamp:number, details?:Record<string,unknown>):Promise<boolean> {
+    // The archive channel is reserved for ticket closure/deletion records only.
+    if (type !== "ticket_closed" && type !== "ticket_deleted") return true
     const logChannelId = opendiscord.env.getVariable("BRAF_TICKET_ACTIVITY_CHANNEL_ID") ?? ""
     const guild = opendiscord.client.mainServer
     if (!logChannelId || !guild) return false
     const channel = await opendiscord.client.fetchTextChannel(logChannelId).catch(() => null)
     if (!channel || channel.isDMBased() || channel.guild.id !== guild.id) {
-        opendiscord.log("BRAF ticket activity log destination must be a text channel in the configured BRAF server.", "warning")
+        opendiscord.log("BRAF ticket archive destination must be a text channel in the configured BRAF server.", "warning")
         return false
     }
-    const detailFields = Object.entries(details ?? {})
-        .filter(([key]) => !["messageId", "discordLogSent", "discordLogNextAttemptAt"].includes(key))
-        .slice(0, 5)
-        .map(([key, value]) => ({name:key, value:String(value).slice(0, 900), inline:true}))
     const embed = new discord.EmbedBuilder()
-        .setColor(0xf8ab00)
-        .setTitle("BRAF Ticket Activity")
-        .setDescription("**Ticket:** <#" + ticketId + ">\n**Action:** " + type.replace(/_/g, " ") + "\n**Actor:** <@" + actorId + ">")
+        .setColor(type === "ticket_deleted" ? 0xed4245 : 0xf8ab00)
+        .setTitle(type === "ticket_deleted" ? "BRAF | Ticket Deleted" : "BRAF | Ticket Closed")
+        .setDescription("**Ticket:** <#" + ticketId + ">\n**Action by:** <@" + actorId + ">")
         .setTimestamp(new Date(timestamp))
-    if (detailFields.length) embed.addFields(detailFields)
+    if (typeof details?.reason === "string" && details.reason.trim()) embed.addFields({name:"Reason", value:details.reason.slice(0, 900)})
     return await channel.send({embeds:[embed], allowedMentions:{parse:[]}}).then(() => true).catch(() => {
-        opendiscord.log("Unable to post a BRAF ticket activity entry; retry scheduled.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
+        opendiscord.log("Unable to post a BRAF ticket archive entry; retry scheduled.", "warning", [{key:"channelid", value:logChannelId, hidden:true}])
         return false
     })
 }
