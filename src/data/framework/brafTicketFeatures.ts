@@ -51,6 +51,7 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
     const rows = await globalDatabase.getCategory(ACTIVITY_CATEGORY) ?? []
     const current = rows.find((row:any) => row.key === ticketId)?.value ?? []
     const events = Array.isArray(current) ? current : []
+    if (details?.messageId && events.some((event:any) => event.messageId === details.messageId)) return
     events.push({type, actorId, timestamp, ...(details ?? {})})
     await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
 }
@@ -71,7 +72,7 @@ function createInitialMetrics(creatorId:string, openedAt:number):TicketMetrics {
         feedbackSent:false,
         feedbackRatings:{},
         feedbackSubmittedAt:null,
-        bootId
+        bootId:0
     }
 }
 
@@ -100,7 +101,7 @@ async function applyMessageToMetrics(message:discord.Message, ticket:api.ODTicke
             metrics.lastUserMessageAt = timestamp
             metrics.alertSent = false
             metrics.ownerDmSent = false
-            await recordActivity(ticket.id.value, "user_message", message.author.id, timestamp)
+            await recordActivity(ticket.id.value, "user_message", message.author.id, timestamp, {messageId:message.id})
         }
         return
     }
@@ -117,7 +118,7 @@ async function applyMessageToMetrics(message:discord.Message, ticket:api.ODTicke
         if (!metrics.staffResponderId) metrics.staffResponderId = message.author.id
         metrics.alertSent = false
         metrics.ownerDmSent = false
-        await recordActivity(ticket.id.value, "staff_response", message.author.id, timestamp, {responseTimeMs:responseTime})
+        await recordActivity(ticket.id.value, "staff_response", message.author.id, timestamp, {responseTimeMs:responseTime, messageId:message.id})
     }
 }
 
@@ -162,6 +163,7 @@ export async function sendTicketFeedbackRequest(guild:discord.Guild, channel:dis
         })
         metrics.feedbackSent = true
         await saveMetrics(ticket.id.value, metrics)
+        await recordActivity(ticket.id.value, "ticket_closed", opendiscord.client.client.user?.id ?? "bot", ticket.get("opendiscord:closed-on").value ?? Date.now())
         await recordActivity(ticket.id.value, "feedback_requested", opendiscord.client.client.user?.id ?? "bot", Date.now())
     } catch (error) {
         opendiscord.log("Unable to send BRAF ticket feedback DM.", "warning", [
@@ -262,7 +264,7 @@ async function monitorTickets() {
             if (ownerId) {
                 const owner = await opendiscord.client.client.users.fetch(ownerId).catch(() => null)
                 if (owner) {
-                    await owner.send("⚠️ **BRAF Ticket Escalation**\n\nA ticket has remained unanswered for 13 hours, including the 8-hour staff reminder and the additional 5-hour waiting period.\n\n**Ticket:** " + channel.toString() + "\n**Creator:** <@" + creatorId + ">\n**Ticket type:** " + ticket.option.get("opendiscord:name").value).catch(() => null)
+                    await owner.send("⚠️ **BRAF Ticket Escalation**\n\nA ticket has remained unanswered for 13 hours, including the 8-hour staff reminder and the additional 5-hour waiting period.\n\n**Ticket:** " + channel.toString() + "\n**Creator:** <@" + creatorId + ">\n**Ticket type:** " + ticket.option.id.value).catch(() => null)
                     metrics.ownerDmSent = true
                     await recordActivity(ticket.id.value, "owner_escalation_dm", ownerId, Date.now())
                 }
