@@ -170,6 +170,7 @@ export async function registerActions() {
             instance.channel = channel
             instance.ticket = ticket
             opendiscord.tickets.add(ticket)
+            await (await import("./sortTicketsByPriority.js")).sortTicketsByPriority(channel)
         }),
         new api.ODWorker("opendiscord:send-ticket-message", 2, async (instance, params, origin, cancel) => {
             const {guild, user, answers, option} = params
