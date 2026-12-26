@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - braf-support-features
+      - braf-ticket-reliability-fixes
   pull_request:
     branches:
       - main
