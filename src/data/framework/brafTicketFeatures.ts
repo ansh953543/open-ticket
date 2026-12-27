@@ -82,7 +82,7 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
     const current = rows.find((row:any) => row.key === ticketId)?.value ?? []
     const events = Array.isArray(current) ? current : []
     if (details?.messageId && events.some((event:any) => event.messageId === details.messageId)) return
-    if (type === "ticket_closed" && events.some((event:any) => event.type === "ticket_closed")) return
+    if (type === "ticket_closed" && events.some((event:any) => event.type === "ticket_closed" && event.timestamp === timestamp)) return
     if (type === "ticket_deleted" && events.some((event:any) => event.type === "ticket_deleted")) return
     const event:any = {type, actorId, timestamp, discordLogSent:false, ...(details ?? {})}
     events.push(event)
@@ -233,10 +233,9 @@ export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
     if (!creatorId) return
     const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
     const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
-    if (metrics.feedbackSent || (metrics.feedbackNextAttemptAt ?? 0) > Date.now()) return
-
     const closerId = ticket.get("opendiscord:closed-by").value ?? opendiscord.client.client.user?.id ?? "bot"
     await recordActivity(ticket.id.value, "ticket_closed", closerId, ticket.get("opendiscord:closed-on").value ?? Date.now())
+    if (metrics.feedbackSent || (metrics.feedbackNextAttemptAt ?? 0) > Date.now()) return
     try {
         const creator = await opendiscord.client.client.users.fetch(creatorId)
         let staffLabel = "No staff response was recorded."
