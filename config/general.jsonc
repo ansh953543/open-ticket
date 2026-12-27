@@ -150,7 +150,7 @@
         "panel":"admin",
         "ticket":"none",
         "close":"everyone",
-        "delete":"admin",
+        "delete":"everyone",
         "reopen":"everyone",
         "claim":"admin",
         "unclaim":"admin",
