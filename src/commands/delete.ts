@@ -99,7 +99,7 @@ export async function registerButtonResponders() {
         const ticket = await openticketUtils.replyIsTicket(instance, origin)
         if (!ticket) return cancel()
 
-        const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+        const hasDeleteAccess = await replyHasDeleteAccess(instance, ticket)
         if (!hasDeleteAccess) return cancel()
 
         const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
@@ -156,7 +156,7 @@ export async function registerVerifyBars() {
             const ticket = await openticketUtils.replyIsTicket(instance, origin)
             if (!ticket) return cancel()
 
-            const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+            const hasDeleteAccess = await replyHasDeleteAccess(instance, ticket)
             if (!hasDeleteAccess) return cancel()
 
             const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
@@ -250,7 +250,7 @@ export async function registerModalResponders() {
             const ticket = await openticketUtils.replyIsTicket(instance, origin)
             if (!ticket) return cancel()
 
-            const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+            const hasDeleteAccess = await replyHasDeleteAccess(instance, ticket)
             if (!hasDeleteAccess) return cancel()
 
             const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
