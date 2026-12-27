@@ -8,7 +8,7 @@ const generalConfig = opendiscord.configs.get("opendiscord:general")
 const lang = opendiscord.languages
 const interactiveMsgState = opendiscord.states.get("opendiscord:interactive-message")
 
-async function replyHasDeleteAccess(instance:any, origin:string, ticket:api.ODTicket):Promise<boolean> {
+async function replyHasDeleteAccess(instance:any, ticket:api.ODTicket):Promise<boolean> {
     const creatorId = ticket.get("opendiscord:opened-by").value
     if (creatorId === instance.user.id && !ticket.get("opendiscord:closed").value) return true
 
@@ -18,10 +18,10 @@ async function replyHasDeleteAccess(instance:any, origin:string, ticket:api.ODTi
         allowGlobalRoleScope:true,
         allowGlobalUserScope:true
     })
-    const allowed = ["support", "admin", "owner", "developer"].some((permission) => opendiscord.permissions.hasPermissions(permission, permissions))
+    const allowed = (["support", "admin", "owner", "developer"] as const).some((permission) => opendiscord.permissions.hasPermissions(permission, permissions))
     if (allowed) return true
 
-    await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build(origin, {
+    await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build("button", {
         guild:instance.guild,
         channel:instance.channel,
         user:instance.user,
@@ -45,7 +45,7 @@ export async function registerCommandResponders() {
             const ticket = await openticketUtils.replyIsTicket(instance, origin)
             if (!ticket) return cancel()
 
-            const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+            const hasDeleteAccess = await replyHasDeleteAccess(instance, ticket)
             if (!hasDeleteAccess) return cancel()
 
             const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
