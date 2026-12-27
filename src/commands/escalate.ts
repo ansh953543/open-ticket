@@ -88,6 +88,11 @@ export async function registerActions() {
                 ticket.add(new api.ODTicketData("braf:escalation-history", [entry]))
             }
 
+            // Refresh the framework permission manager so removed staff lose support access immediately.
+            const permissionLoader = await import("../data/framework/permissionLoader.js")
+            await permissionLoader.removeTicketPermissions(ticket)
+            await permissionLoader.addTicketPermissions(ticket)
+
             const auditText = "📤 **Ticket escalated to Ownership**\nEscalated by: " + discord.userMention(user.id) + "\nReason: " + entry.reason
             await channel.send({content:discord.roleMention(OWNERSHIP_ROLE_ID) + "\n" + auditText, allowedMentions:{roles:[OWNERSHIP_ROLE_ID], users:[user.id]}})
             opendiscord.log("A BRAF ticket was escalated to Ownership.", "info", [
