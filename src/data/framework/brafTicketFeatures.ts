@@ -83,6 +83,7 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
     const events = Array.isArray(current) ? current : []
     if (details?.messageId && events.some((event:any) => event.messageId === details.messageId)) return
     if (type === "ticket_closed" && events.some((event:any) => event.type === "ticket_closed")) return
+    if (type === "ticket_deleted" && events.some((event:any) => event.type === "ticket_deleted")) return
     const event:any = {type, actorId, timestamp, discordLogSent:false, ...(details ?? {})}
     events.push(event)
     await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
@@ -93,6 +94,10 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
         event.discordLogNextAttemptAt = Date.now() + 15 * 60 * 1000
         await globalDatabase.set(ACTIVITY_CATEGORY, ticketId, events.slice(-250))
     }
+}
+
+export async function recordTicketDeletedActivity(ticket:api.ODTicket, deleter:discord.User, reason:string|null) {
+    await recordActivity(ticket.id.value, "ticket_deleted", deleter.id, Date.now(), reason ? {reason} : undefined)
 }
 
 async function flushPendingActivityLogs() {
@@ -230,7 +235,8 @@ export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
     const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
     if (metrics.feedbackSent || (metrics.feedbackNextAttemptAt ?? 0) > Date.now()) return
 
-    await recordActivity(ticket.id.value, "ticket_closed", opendiscord.client.client.user?.id ?? "bot", ticket.get("opendiscord:closed-on").value ?? Date.now())
+    const closerId = ticket.get("opendiscord:closed-by").value ?? opendiscord.client.client.user?.id ?? "bot"
+    await recordActivity(ticket.id.value, "ticket_closed", closerId, ticket.get("opendiscord:closed-on").value ?? Date.now())
     try {
         const creator = await opendiscord.client.client.users.fetch(creatorId)
         let staffLabel = "No staff response was recorded."
