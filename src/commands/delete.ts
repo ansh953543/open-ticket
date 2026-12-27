@@ -8,6 +8,29 @@ const generalConfig = opendiscord.configs.get("opendiscord:general")
 const lang = opendiscord.languages
 const interactiveMsgState = opendiscord.states.get("opendiscord:interactive-message")
 
+async function replyHasDeleteAccess(instance:any, origin:string, ticket:api.ODTicket):Promise<boolean> {
+    const creatorId = ticket.get("opendiscord:opened-by").value
+    if (creatorId === instance.user.id && !ticket.get("opendiscord:closed").value) return true
+
+    const permissions = await opendiscord.permissions.getPermissions(instance.user, instance.channel, instance.guild, {
+        allowChannelRoleScope:true,
+        allowChannelUserScope:false,
+        allowGlobalRoleScope:true,
+        allowGlobalUserScope:true
+    })
+    const allowed = ["support", "admin", "owner", "developer"].some((permission) => opendiscord.permissions.hasPermissions(permission, permissions))
+    if (allowed) return true
+
+    await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build(origin, {
+        guild:instance.guild,
+        channel:instance.channel,
+        user:instance.user,
+        permissions:["support"]
+    }))
+    return false
+}
+
+
 export async function registerCommandResponders() {
     //DELETE COMMAND RESPONDER
     opendiscord.responders.commands.add(new api.ODCommandResponder("opendiscord:delete", generalConfig.data.prefix, "delete"))
@@ -16,14 +39,14 @@ export async function registerCommandResponders() {
             const {user, member, channel, guild} = instance
 
             //responder checks
-            const hasPerms = await openticketUtils.replyHasPermissions(instance, origin, "delete")
-            if (!hasPerms) return cancel()
-
             const isInGuild = await openticketUtils.replyIsInGuild(instance, origin)
             if (!isInGuild || !guild || channel.isDMBased()) return cancel()
 
             const ticket = await openticketUtils.replyIsTicket(instance, origin)
             if (!ticket) return cancel()
+
+            const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+            if (!hasDeleteAccess) return cancel()
 
             const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
             if (!isAvailable) return cancel()
@@ -67,9 +90,6 @@ export async function registerButtonResponders() {
         const {guild, channel, message, user, member} = instance
 
         //responder checks
-        const hasPerms = await openticketUtils.replyHasPermissions(instance, origin, "delete")
-        if (!hasPerms) return cancel()
-
         const isInGuild = await openticketUtils.replyIsInGuild(instance, origin)
         if (!isInGuild || !guild || channel.isDMBased()) return cancel()
 
@@ -78,6 +98,9 @@ export async function registerButtonResponders() {
 
         const ticket = await openticketUtils.replyIsTicket(instance, origin)
         if (!ticket) return cancel()
+
+        const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+        if (!hasDeleteAccess) return cancel()
 
         const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
         if (!isAvailable) return cancel()
@@ -124,9 +147,6 @@ export async function registerVerifyBars() {
             const {user, member, channel, guild, message} = instance
 
             //responder checks
-            const hasPerms = await openticketUtils.replyHasPermissions(instance, origin, "delete")
-            if (!hasPerms) return cancel()
-
             const isInGuild = await openticketUtils.replyIsInGuild(instance, origin)
             if (!isInGuild || !guild || channel.isDMBased()) return cancel()
 
@@ -135,6 +155,9 @@ export async function registerVerifyBars() {
 
             const ticket = await openticketUtils.replyIsTicket(instance, origin)
             if (!ticket) return cancel()
+
+            const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+            if (!hasDeleteAccess) return cancel()
 
             const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
             if (!isAvailable) return cancel()
@@ -218,9 +241,6 @@ export async function registerModalResponders() {
             const message = await opendiscord.client.fetchChannelMessage(match[1], match[2])
 
             //responder checks
-            const hasPerms = await openticketUtils.replyHasPermissions(instance, origin, "delete")
-            if (!hasPerms) return cancel()
-
             const isInGuild = await openticketUtils.replyIsInGuild(instance, origin)
             if (!isInGuild || !guild || !channel || channel.isDMBased()) return cancel()
 
@@ -229,6 +249,9 @@ export async function registerModalResponders() {
 
             const ticket = await openticketUtils.replyIsTicket(instance, origin)
             if (!ticket) return cancel()
+
+            const hasDeleteAccess = await replyHasDeleteAccess(instance, origin, ticket)
+            if (!hasDeleteAccess) return cancel()
 
             const isAvailable = await openticketUtils.replyTicketIsAvailable(instance, origin, ticket)
             if (!isAvailable) return cancel()
