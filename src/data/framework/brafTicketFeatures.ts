@@ -294,7 +294,7 @@ async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInterac
         await interaction.reply({content:"Please complete all three ratings before submitting.", ephemeral:true})
         return
     }
-    const confirmation = "BRAF Support – Feedback Request\\n\\nThank you for submitting your feedback. All your responses have been successfully recorded.\\n\\nWe appreciate your time and contribution to improving the British Royal Armed Forces Support Department."
+    const confirmation = "BRAF Support – Feedback Request\n\nThank you for submitting your feedback. All your responses have been successfully recorded.\n\nWe appreciate your time and contribution to improving the British Royal Armed Forces Support Department."
     if (metrics.feedbackReportSent) {
         await interaction.update({content:confirmation, components:buildFeedbackComponents(ticketId, ratings, true)})
         return
