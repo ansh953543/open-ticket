@@ -75,7 +75,14 @@ export async function registerActions() {
             const {guild, channel, user, ticket, reason} = params
             //delete channel & events
             await opendiscord.events.get("onTicketChannelDeletion").emit([ticket, channel, user])
-            await channel.delete("Ticket Deleted").catch((reason) => opendiscord.log("Unable to delete ticket channel!", "error", [{key:"id", value:channel.id}]))
+            const channelDeleted = await channel.delete("Ticket Deleted").then(() => true).catch(() => {
+                opendiscord.log("Unable to delete ticket channel!", "error", [{key:"id", value:channel.id}])
+                return false
+            })
+            if (channelDeleted) {
+                const brafFeatures = await import("../data/framework/brafTicketFeatures.js")
+                await brafFeatures.recordTicketDeletedActivity(ticket, user, reason ?? null).catch(() => opendiscord.log("Unable to record BRAF ticket deletion archive entry; retry will be attempted if stored.", "warning", [{key:"ticketid", value:ticket.id.value, hidden:true}]))
+            }
             await opendiscord.events.get("afterTicketChannelDeleted").emit([ticket, user])
 
             //delete permissions from manager
