@@ -81,7 +81,7 @@ export async function registerActions() {
             })
             if (channelDeleted) {
                 const brafFeatures = await import("../data/framework/brafTicketFeatures.js")
-                await brafFeatures.recordTicketDeletedActivity(ticket, user, reason ?? null)
+                await brafFeatures.recordTicketDeletedActivity(ticket, user, reason ?? null).catch(() => opendiscord.log("Unable to record BRAF ticket deletion archive entry; retry will be attempted if stored.", "warning", [{key:"ticketid", value:ticket.id.value, hidden:true}]))
             }
             await opendiscord.events.get("afterTicketChannelDeleted").emit([ticket, user])
 
