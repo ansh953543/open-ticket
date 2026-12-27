@@ -67,7 +67,7 @@ export const addTicketPermissions = async (ticket:api.ODTicket) => {
     const readAdmins = (ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []).filter((admin) => !escalated || admin === "1531912410946673134")
 
     for (const admin of admins.concat(readAdmins)){
-        if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) return
+        if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
         const role = await mainServer.roles.fetch(admin)
         if (!role) return opendiscord.log("Unable to register permission for ticket admin!", "error", [
             {key:"roleid", value:admin}
