@@ -132,6 +132,21 @@ export async function replyTicketMustBeClaimed(instance:api.ODButtonResponderIns
     }else return true
 }
 
+/**Only the staff member who claimed a ticket may unclaim it. */
+export async function replyTicketMustBeClaimedByUser(instance:api.ODButtonResponderInstance|api.ODCommandResponderInstance|api.ODDropdownResponderInstance|api.ODModalResponderInstance, origin:"slash"|"text"|"button"|"dropdown"|"modal"|"other", ticket:api.ODTicket) {
+    const {user, channel, guild} = instance
+    const claimerId = ticket.get("opendiscord:claimed-by").value
+    if (claimerId !== user.id) {
+        if (channel) await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error").build(origin, {
+            guild, channel, user,
+            error:"Only the staff member who claimed this ticket can unclaim it.",
+            layout:"simple"
+        }))
+        return false
+    }
+    return true
+}
+
 /**Check if ticket is unpinned. If pinned, auto replies with error and returns `false`. When `false` is received, the worker should be returned and canceled. */
 export async function replyTicketMustBeUnpinned(instance:api.ODButtonResponderInstance|api.ODCommandResponderInstance|api.ODDropdownResponderInstance|api.ODModalResponderInstance, origin:"slash"|"text"|"button"|"dropdown"|"modal"|"other", ticket:api.ODTicket) {
     //return when already pinned

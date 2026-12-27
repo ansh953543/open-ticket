@@ -31,6 +31,9 @@ export async function registerCommandResponders() {
             const isTicketClaimed = await openticketUtils.replyTicketMustBeClaimed(instance, origin, ticket)
             if (!isTicketClaimed) return cancel()
 
+            const isClaimedByUser = await openticketUtils.replyTicketMustBeClaimedByUser(instance, origin, ticket)
+            if (!isClaimedByUser) return cancel()
+
             //start unclaiming ticket
             await instance.defer(false)
             const reason = instance.options.getString("reason", false)
@@ -81,6 +84,9 @@ export async function registerButtonResponders() {
         const isTicketClaimed = await openticketUtils.replyTicketMustBeClaimed(instance, origin, ticket)
         if (!isTicketClaimed) return cancel()
 
+        const isClaimedByUser = await openticketUtils.replyTicketMustBeClaimedByUser(instance, origin, ticket)
+        if (!isClaimedByUser) return cancel()
+
         //fetch state details
         const verifybar = opendiscord.verifybars.get("opendiscord:unclaim-ticket")
         const originalUser = ((state.data.messageAuthor) ? await opendiscord.client.fetchUser(state.data.messageAuthor) : user) ?? user
@@ -129,6 +135,9 @@ export async function registerVerifyBars() {
 
             const isTicketClaimed = await openticketUtils.replyTicketMustBeClaimed(instance, origin, ticket)
             if (!isTicketClaimed) return cancel()
+
+            const isClaimedByUser = await openticketUtils.replyTicketMustBeClaimedByUser(instance, origin, ticket)
+            if (!isClaimedByUser) return cancel()
 
             //fetch state details
             const originalUser = ((state.data.messageAuthor) ? await opendiscord.client.fetchUser(state.data.messageAuthor) : user) ?? user
@@ -202,6 +211,9 @@ export async function registerModalResponders() {
 
             const isTicketClaimed = await openticketUtils.replyTicketMustBeClaimed(instance, origin, ticket)
             if (!isTicketClaimed) return cancel()
+
+            const isClaimedByUser = await openticketUtils.replyTicketMustBeClaimedByUser(instance, origin, ticket)
+            if (!isClaimedByUser) return cancel()
 
             //fetch state details
             const reason = instance.values.getTextField("reason", true)

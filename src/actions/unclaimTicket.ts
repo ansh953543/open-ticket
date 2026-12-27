@@ -14,6 +14,11 @@ export async function registerActions() {
             const {guild, channel, user, ticket, reason} = params
             if (channel.isThread()) throw new api.ODSystemError("Unable to unclaim ticket! Open Ticket doesn't support threads!")
 
+            // Enforce authorization at the action layer too, so no command, button, modal, or internal caller can bypass it.
+            if (!ticket.get("opendiscord:claimed").value || ticket.get("opendiscord:claimed-by").value !== user.id) {
+                throw new api.ODSystemError("Only the staff member who claimed this ticket can unclaim it.")
+            }
+
             await opendiscord.events.get("onTicketUnclaim").emit([ticket, user, channel, reason])
 
             //update ticket
