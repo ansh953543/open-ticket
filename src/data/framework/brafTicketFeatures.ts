@@ -373,6 +373,9 @@ async function monitorTickets() {
         if (metrics.bootId !== bootId) await syncRecentMessages(channel, ticket, metrics)
 
         if (ticket.get("opendiscord:closed").value) {
+            const closerId = ticket.get("opendiscord:closed-by").value ?? opendiscord.client.client.user?.id ?? "bot"
+            const closedAt = ticket.get("opendiscord:closed-on").value ?? openedAt
+            await recordActivity(ticket.id.value, "ticket_closed", closerId, closedAt)
             if (!metrics.feedbackSent && (metrics.feedbackNextAttemptAt ?? 0) <= Date.now()) {
                 await sendTicketFeedbackRequest(ticket)
             }
