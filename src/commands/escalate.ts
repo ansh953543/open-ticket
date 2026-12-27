@@ -4,7 +4,7 @@
 import { opendiscord, api, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
 
-const OWNERSHIP_ROLE_ID = "1531912410946863134"
+const OWNERSHIP_ROLE_ID = "1531912410946673134"
 const MODERATION_ROLE_ID = "1531920208921366608"
 
 async function canEscalate(guild:discord.Guild, user:discord.User) {
@@ -87,6 +87,11 @@ export async function registerActions() {
             } else {
                 ticket.add(new api.ODTicketData("braf:escalation-history", [entry]))
             }
+
+            // Refresh the framework permission manager so removed staff lose support access immediately.
+            const permissionLoader = await import("../data/framework/permissionLoader.js")
+            await permissionLoader.removeTicketPermissions(ticket)
+            await permissionLoader.addTicketPermissions(ticket)
 
             const auditText = "📤 **Ticket escalated to Ownership**\nEscalated by: " + discord.userMention(user.id) + "\nReason: " + entry.reason
             await channel.send({content:discord.roleMention(OWNERSHIP_ROLE_ID) + "\n" + auditText, allowedMentions:{roles:[OWNERSHIP_ROLE_ID], users:[user.id]}})

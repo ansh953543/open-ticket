@@ -28,7 +28,7 @@
     "language":"english", //Visit README.md for list
     "prefix":"!ticket ", //Prefix used in text commands
     "serverId":"1521789365326446715",
-    "globalAdmins":["1531912410946863134"], //Have access to all commands
+    "globalAdmins":["1531912410946673134"], //Have access to all commands
     
     /* Enable/disable text or slash commands. */
     "slashCommands":true,
@@ -150,7 +150,7 @@
         "panel":"admin",
         "ticket":"none",
         "close":"everyone",
-        "delete":"admin",
+        "delete":"everyone",
         "reopen":"everyone",
         "claim":"admin",
         "unclaim":"admin",

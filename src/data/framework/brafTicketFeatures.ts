@@ -5,7 +5,7 @@ import { opendiscord, api } from "../../index.js"
 import * as discord from "discord.js"
 
 const globalDatabase = opendiscord.databases.get("opendiscord:global")
-const OWNERSHIP_ROLE_ID = "1531912410946863134"
+const OWNERSHIP_ROLE_ID = "1531912410946673134"
 const FEEDBACK_CHANNEL_ID = "1521789366685663274"
 const METRICS_CATEGORY = "braf:ticket-metrics"
 const ACTIVITY_CATEGORY = "braf:ticket-activity"
@@ -294,8 +294,9 @@ async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInterac
         await interaction.reply({content:"Please complete all three ratings before submitting.", ephemeral:true})
         return
     }
+    const confirmation = "BRAF Support – Feedback Request\n\nThank you for submitting your feedback. All your responses have been successfully recorded.\n\nWe appreciate your time and contribution to improving the British Royal Armed Forces Support Department."
     if (metrics.feedbackReportSent) {
-    await interaction.update({content:"**BRAF Support – Feedback Request**\\n\\nThank you for submitting your feedback. All your responses have been successfully recorded.\\n\\nWe appreciate your time and contribution to improving the British Royal Armed Forces Support Department.", components:buildFeedbackComponents(ticketId, ratings, true)})
+        await interaction.update({content:confirmation, components:buildFeedbackComponents(ticketId, ratings, true)})
         return
     }
     metrics.feedbackSubmittedAt = metrics.feedbackSubmittedAt ?? Date.now()
@@ -321,7 +322,7 @@ async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInterac
     await channel.send({embeds:[embed], allowedMentions:{parse:[]}})
     metrics.feedbackReportSent = true
     await saveMetrics(ticketId, metrics)
-    await interaction.update({components:buildFeedbackComponents(ticketId, ratings, true)})
+    await interaction.update({content:confirmation, components:buildFeedbackComponents(ticketId, ratings, true)})
 }
 
 function getStaffRoleIds(ticket:api.ODTicket, guild:discord.Guild):string[] {

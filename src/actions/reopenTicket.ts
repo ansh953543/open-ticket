@@ -5,6 +5,7 @@ import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
+const OWNERSHIP_ROLE_ID = "1531912410946673134"
 const interactiveMsgState = opendiscord.states.get("opendiscord:interactive-message")
 
 export async function registerActions() {
@@ -89,9 +90,10 @@ export async function registerActions() {
                 allow:[],
                 deny:["ViewChannel", "SendMessages", "ReadMessageHistory"]
             }]
-            const globalAdmins = opendiscord.configs.get("opendiscord:general").data.globalAdmins
-            const optionAdmins = ticket.option.get("opendiscord:admins").value
-            const readonlyAdmins = ticket.option.get("opendiscord:admins-readonly").value
+            const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
+            const globalAdmins = opendiscord.configs.get("opendiscord:general").data.globalAdmins.filter((admin) => !escalated || admin === OWNERSHIP_ROLE_ID)
+            const optionAdmins = ticket.option.get("opendiscord:admins").value.filter((admin) => !escalated || admin === OWNERSHIP_ROLE_ID)
+            const readonlyAdmins = ticket.option.get("opendiscord:admins-readonly").value.filter((admin) => !escalated || admin === OWNERSHIP_ROLE_ID)
 
             globalAdmins.forEach((admin) => {
                 permissions.push({
