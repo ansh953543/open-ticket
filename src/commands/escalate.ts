@@ -4,7 +4,7 @@
 import { opendiscord, api, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
 
-const OWNERSHIP_ROLE_ID = "1531912410946863134"
+const OWNERSHIP_ROLE_ID = "1531912410946673134"
 const MODERATION_ROLE_ID = "1531920208921366608"
 
 async function canEscalate(guild:discord.Guild, user:discord.User) {
