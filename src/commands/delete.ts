@@ -60,8 +60,8 @@ export async function registerCommandResponders() {
             //don't allow deleteWithoutTranscript to non-global-admins when enabled
             const withoutTranscript = instance.options.getBoolean("notranscript", false) ?? false
             if (withoutTranscript && generalConfig.data.ticketSystem.adminOnlyDeleteWithoutTranscript){
-                if (!opendiscord.permissions.hasPermissions("support", await opendiscord.permissions.getPermissions(instance.user, instance.channel, instance.guild, {allowChannelRoleScope:false, allowChannelUserScope:false, allowGlobalRoleScope:true, allowGlobalUserScope:true}))){
-                    instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build("button", {guild:instance.guild, channel:instance.channel, user:instance.user, permissions:["support"]}))
+                if (!opendiscord.permissions.hasPermissions("admin", await opendiscord.permissions.getPermissions(instance.user, instance.channel, instance.guild, {allowChannelRoleScope:false, allowChannelUserScope:false, allowGlobalRoleScope:true, allowGlobalUserScope:true}))){
+                    instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build("button", {guild:instance.guild, channel:instance.channel, user:instance.user, permissions:["admin"]}))
                     return cancel()
                 }
             }
@@ -168,8 +168,8 @@ export async function registerVerifyBars() {
             //don't allow deleteWithoutTranscript to non-global-admins when enabled
             const withoutTranscript = (params.selectedButtonId === "accept-without-transcript")
             if (withoutTranscript && generalConfig.data.ticketSystem.adminOnlyDeleteWithoutTranscript){
-                if (!opendiscord.permissions.hasPermissions("support", await opendiscord.permissions.getPermissions(instance.user, instance.channel, instance.guild, {allowChannelRoleScope:false, allowChannelUserScope:false, allowGlobalRoleScope:true, allowGlobalUserScope:true}))){
-                    instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build("button", {guild:instance.guild, channel:instance.channel, user:instance.user, permissions:["support"]}))
+                if (!opendiscord.permissions.hasPermissions("admin", await opendiscord.permissions.getPermissions(instance.user, instance.channel, instance.guild, {allowChannelRoleScope:false, allowChannelUserScope:false, allowGlobalRoleScope:true, allowGlobalUserScope:true}))){
+                    instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build("button", {guild:instance.guild, channel:instance.channel, user:instance.user, permissions:["admin"]}))
                     return cancel()
                 }
             }
