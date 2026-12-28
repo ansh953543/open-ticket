@@ -20,7 +20,7 @@ export async function registerActions() {
             }
         }),
         new api.ODWorker("opendiscord:check-cooldown", 3, (instance, params, origin, cancel) => {
-            const cooldown = opendiscord.cooldowns.get("opendiscord:option-cooldown_" + params.option.id.value)
+            const cooldown = opendiscord.cooldowns.get("opendiscord:option-cooldown_" + params.guild.id + "_" + params.option.id.value)
             if (cooldown && cooldown instanceof api.ODTimeoutCooldown && cooldown.use(params.user.id)){
                 instance.valid = false
                 instance.reason = "cooldown"
@@ -40,9 +40,9 @@ export async function registerActions() {
             const generalConfig = opendiscord.configs.get("opendiscord:general")
             if (!generalConfig.data.ticketSystem.limits.enabled) return
 
-            const allTickets = opendiscord.tickets.getAll()
+            const allTickets = opendiscord.tickets.getFiltered((ticket) => (ticket.guildId ?? opendiscord.client.mainServer?.id) === params.guild.id)
             const globalTicketCount = allTickets.length
-            const userTickets = opendiscord.tickets.getFiltered((ticket) => ticket.exists("opendiscord:opened-by") && (ticket.get("opendiscord:opened-by").value === params.user.id))
+            const userTickets = allTickets.filter((ticket) => ticket.exists("opendiscord:opened-by") && (ticket.get("opendiscord:opened-by").value === params.user.id))
             const userTicketCount = userTickets.length
 
             if (globalTicketCount >= generalConfig.data.ticketSystem.limits.globalMaximum){
@@ -70,9 +70,9 @@ export async function registerActions() {
         new api.ODWorker("opendiscord:check-option-limits", 1, (instance, params, origin, cancel) => {
             if (!params.option.exists("opendiscord:limits-enabled") || !params.option.get("opendiscord:limits-enabled").value) return
 
-            const allTickets = opendiscord.tickets.getFiltered((ticket) => ticket.option.id.value === params.option.id.value)
+            const allTickets = opendiscord.tickets.getFiltered((ticket) => (ticket.guildId ?? opendiscord.client.mainServer?.id) === params.guild.id && ticket.option.id.value === params.option.id.value)
             const globalTicketCount = allTickets.length
-            const userTickets = opendiscord.tickets.getFiltered((ticket) => ticket.option.id.value === params.option.id.value && ticket.exists("opendiscord:opened-by") && (ticket.get("opendiscord:opened-by").value === params.user.id))
+            const userTickets = allTickets.filter((ticket) => ticket.exists("opendiscord:opened-by") && (ticket.get("opendiscord:opened-by").value === params.user.id))
             const userTicketCount = userTickets.length
 
             if (globalTicketCount >= params.option.get("opendiscord:limits-maximum-global").value){
