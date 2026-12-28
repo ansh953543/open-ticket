@@ -80,6 +80,8 @@ test("primary guild can explicitly disable its legacy open category", () => {
     })
 })
 
-test("guild permission overrides fall back to shared defaults when unspecified", () => {
+test("guild permission overrides use safe per-guild defaults", () => {
     assert.equal(resolveGuildPermission(secondary, primary, {}, "close", "admin"), "admin")
+    assert.equal(resolveGuildPermission(secondary, primary, {}, "close", "braf-role-id"), "admin")
+    assert.equal(resolveGuildPermission(primary, primary, {}, "close", "braf-role-id"), "braf-role-id")
 })
