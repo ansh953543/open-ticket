@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { getGuildPermission } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -92,7 +93,7 @@ export async function registerDropdownResponders() {
         if (!isInGuild || !guild || channel.isDMBased()) return cancel()
 
         //staff can always change the priority, the ticket creator only once
-        const permissionMode = generalConfig.data.permissions.priority
+        const permissionMode = guild ? getGuildPermission(guild.id, "priority", generalConfig.data.permissions.priority) : generalConfig.data.permissions.priority
         const staffPerms = await opendiscord.permissions.checkCommandPerms(permissionMode, "support", user, instance.member, channel, guild)
         const isStaff = staffPerms.hasPerms && staffPerms.isAdmin
         const isCreator = permissionMode !== "none" && opendiscord.tickets.get(channel.id)?.get("opendiscord:opened-by").value === user.id
