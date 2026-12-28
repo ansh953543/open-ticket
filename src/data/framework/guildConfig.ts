@@ -11,6 +11,7 @@ export type GuildOptionOverrides = {
 
 export type GuildSettings = {
     globalAdmins?:string[]
+    permissions?:Record<string,string>
     ticketOptions?:Record<string, GuildOptionOverrides>
     roleOptions?:Record<string, {roles?:string[], removeRolesOnAdd?:string[]}>
     logs?:{channelId?:string}
@@ -104,4 +105,8 @@ export function getGuildRoleSettings(guildId:string, option:api.ODRoleOption):{r
         }
     }
     return {roles:configured?.roles ?? [], removeRolesOnAdd:configured?.removeRolesOnAdd ?? []}
+}
+
+export function getGuildPermission(guildId:string, permissionKey:string, fallback:string):string {
+    return getGuildSettings(guildId).permissions?.[permissionKey] ?? fallback
 }
