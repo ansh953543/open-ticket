@@ -4,7 +4,6 @@
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
 import { getGuildRoleSettings, sendGuildPost } from "../data/framework/guildConfig.js"
-import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
