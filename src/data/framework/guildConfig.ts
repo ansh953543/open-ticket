@@ -96,7 +96,7 @@ export async function sendGuildPost(guild:discord.Guild, postId:"opendiscord:log
     }
 }
 
-export function getGuildRoleSettings(guildId:string, option:api.ODRoleOption):{roles:string[], removeRolesOnAdd:string[]} {
+export function getGuildRoleSettings(guildId:string, option:api.ODRole):{roles:string[], removeRolesOnAdd:string[]} {
     const configured = getGuildSettings(guildId).roleOptions?.[option.id.value]
     if (isPrimaryGuild(guildId)) {
         return {
