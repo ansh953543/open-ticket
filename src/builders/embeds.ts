@@ -459,7 +459,7 @@ const panelEmbeds = () => {
     //PANEL
     embeds.add(new api.ODEmbed("opendiscord:panel"))
     embeds.get("opendiscord:panel").workers.add(new api.ODWorker("opendiscord:panel", 0, async (instance, params) => {
-        const {panel} = params
+        const {panel, guild} = params
         if (!panel.exists("opendiscord:embed")) return
         const embedOptions = panel.get("opendiscord:embed").value
 
@@ -473,7 +473,7 @@ const panelEmbeds = () => {
 
         if (panel.get("opendiscord:describe-options-in-embed-description").value){
             //describe options in description
-            const text = (await import("../data/openticket/panelLoader.js")).describePanelOptions("text", panel)
+            const text = (await import("../data/openticket/panelLoader.js")).describePanelOptions("text", panel, guild?.id)
             instance.setDescription(embedOptions.description + "\n\n" + text)
         }else if (embedOptions.description){
             instance.setDescription(embedOptions.description)
@@ -485,7 +485,7 @@ const panelEmbeds = () => {
 
         if (panel.get("opendiscord:describe-options-in-embed-fields").value){
             //describe options in fields
-            const fields = (await import("../data/openticket/panelLoader.js")).describePanelOptions("fields", panel)
+            const fields = (await import("../data/openticket/panelLoader.js")).describePanelOptions("fields", panel, guild?.id)
             instance.setFields(fields)
         }else if (embedOptions.fields.length > 0){
             instance.setFields(embedOptions.fields)
