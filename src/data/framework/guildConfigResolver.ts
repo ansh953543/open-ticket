@@ -74,5 +74,8 @@ export function resolveGuildRoleSettings(
 }
 
 export function resolveGuildPermission(guildId:string, primaryGuildId:string|null, settings:GuildSettings, permissionKey:string, fallback:string):string {
-    return settings.permissions?.[permissionKey] ?? fallback
+    const override = settings.permissions?.[permissionKey]
+    if (override) return override
+    if (guildId === primaryGuildId) return fallback
+    return ["none", "everyone", "admin"].includes(fallback) ? fallback : "admin"
 }
