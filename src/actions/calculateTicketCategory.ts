@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { getGuildCategorySettings, getGuildOptionSettings } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -13,7 +14,7 @@ export async function registerActions() {
             //handle default category
             const {guild, user, channel, option, ticket, currentCategoryId} = params
 
-            const defaultCategoryId = option.get("opendiscord:channel-category").value
+            const defaultCategoryId = getGuildOptionSettings(guild.id, option).categoryId
             if (!defaultCategoryId){
                 //default category is disabled
                 instance.newCategoryId = null
@@ -46,9 +47,10 @@ export async function registerActions() {
             const {guild, user, channel, option, ticket, currentCategoryId} = params
             if (!ticket) return
             if (!ticket.get("opendiscord:closed").value) return
-            if (!generalConfig.data.ticketSystem.closedCategory.enabled) return
+            const guildCategories = getGuildCategorySettings(guild.id, generalConfig)
+            if (!guildCategories.closedCategory.enabled) return
 
-            const closeCategoryId = generalConfig.data.ticketSystem.closedCategory.categoryId
+            const closeCategoryId = guildCategories.closedCategory.categoryId
             if (!closeCategoryId) return
             const closeCategory = await opendiscord.client.fetchGuildCategoryChannel(guild, closeCategoryId)
             if (closeCategory){
@@ -75,7 +77,7 @@ export async function registerActions() {
             if (!ticket) return
             if (!ticket.get("opendiscord:claimed").value) return
 
-            const claimedCategoryIds = generalConfig.data.ticketSystem.claimedCategories
+            const claimedCategoryIds = getGuildCategorySettings(guild.id, generalConfig).claimedCategories
             const claimCategoryId = claimedCategoryIds.find((c) => c.user === user.id)?.category
             if (!claimCategoryId) return
             const claimCategory = await opendiscord.client.fetchGuildCategoryChannel(guild, claimCategoryId)
@@ -102,9 +104,10 @@ export async function registerActions() {
             const {guild, user, channel, option, ticket, currentCategoryId} = params
             if (!instance.newCategory || !instance.newCategoryId || !instance.shouldChangeCategory) return
             if (instance.newCategory.children.cache.size < 50) return
-            if (!generalConfig.data.ticketSystem.backupCategory.enabled) return
+            const backupCategory = getGuildCategorySettings(guild.id, generalConfig).backupCategory
+            if (!backupCategory.enabled) return
 
-            const backupCategoryId = generalConfig.data.ticketSystem.backupCategory.categoryId
+            const backupCategoryId = backupCategory.categoryId
             if (!backupCategoryId) return
             const backupCategory = await opendiscord.client.fetchGuildCategoryChannel(guild, backupCategoryId)
             if (backupCategory){
