@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 const interactiveMsgState = opendiscord.states.get("opendiscord:interactive-message")
@@ -74,8 +75,7 @@ export async function registerActions() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.pinning.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:ticket-action-logs").build(origin, {guild, channel, user, ticket, mode:"pin", reason, additionalData:null}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:ticket-action-logs").build(origin, {guild, channel, user, ticket, mode:"pin", reason, additionalData:null}))
             }
 
             //to dm

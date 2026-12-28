@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const transcriptConfig = opendiscord.configs.get("opendiscord:transcripts")
 const transcriptDatabase = opendiscord.databases.get("opendiscord:transcripts")
@@ -51,10 +52,7 @@ export async function registerActions() {
                     instance.initData = result.initData
                     if (result.success && result.pendingMessage && transcriptConfig.data.general.enableChannel){
                         //send init message to channel
-                        const post = opendiscord.posts.get("opendiscord:transcripts")
-                        if (post){
-                            instance.pendingMessage = await post.send(result.pendingMessage)
-                        }
+                        instance.pendingMessage = await sendGuildPost(channel.guild, "opendiscord:transcripts", result.pendingMessage)
                     }else if (!result.success){
                         instance.pendingMessage = null
                         instance.errorReason = result.errorReason
@@ -162,8 +160,7 @@ export async function registerActions() {
                                 instance.pendingMessage.message.edit(utilities.getMessageFromBuildResult(channelMessage, "message"))
                             }else{
                                 //send ready message to channel
-                                const post = opendiscord.posts.get("opendiscord:transcripts")
-                                if (post) await post.send(channelMessage)
+                                await sendGuildPost(result.channel.guild, "opendiscord:transcripts", channelMessage)
                             }
                         }
 

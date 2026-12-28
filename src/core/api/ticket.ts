@@ -86,11 +86,19 @@ export class ODTicketManager extends api.ODManager<ODTicket> {
         this.guild = guild
     }
 
+    /**Resolve a ticket's guild. Legacy tickets without guildId remain attached to the configured main server. */
+    getGuild(ticket:ODTicket): discord.Guild|null {
+        const guildId = ticket.guildId || this.guild?.id
+        if (!guildId) return null
+        return this.client.client.guilds.cache.get(guildId) ?? null
+    }
+
     /**Get the discord channel for a specific ticket. */
     async getTicketChannel(ticket:ODTicket): Promise<discord.GuildTextBasedChannel|null> {
-        if (!this.guild) return null
+        const guild = this.getGuild(ticket)
+        if (!guild) return null
         try {
-            const channel = await this.guild.channels.fetch(ticket.id.value)
+            const channel = await guild.channels.fetch(ticket.id.value)
             if (!channel || !channel.isTextBased()) return null
             return channel
         }catch {
@@ -101,7 +109,7 @@ export class ODTicketManager extends api.ODManager<ODTicket> {
     /**Get the main ticket message of a ticket channel when found. */
     async getTicketMessage(ticket:ODTicket): Promise<discord.Message<true>|null> {
         const msgId = ticket.get("opendiscord:ticket-message").value
-        if (!this.guild || !msgId) return null
+        if (!this.getGuild(ticket) || !msgId) return null
         try {
             const channel = await this.getTicketChannel(ticket)
             if (!channel) return null
@@ -113,27 +121,28 @@ export class ODTicketManager extends api.ODManager<ODTicket> {
 
     /**Shortcut for getting a discord.js user within a ticket. */
     async getTicketUser(ticket:ODTicket, user:"creator"|"closer"|"claimer"|"pinner"): Promise<discord.User|null> {
-        if (!this.guild) return null
+        const guild = this.getGuild(ticket)
+        if (!guild) return null
         try {
             if (user === "creator"){
                 const creatorId = ticket.get("opendiscord:opened-by").value
                 if (!creatorId) return null
-                else return (await this.guild.client.users.fetch(creatorId))
+                else return (await guild.client.users.fetch(creatorId))
 
             }else if (user === "closer"){
                 const closerId = ticket.get("opendiscord:closed-by").value
                 if (!closerId) return null
-                else return (await this.guild.client.users.fetch(closerId))
+                else return (await guild.client.users.fetch(closerId))
 
             }else if (user === "claimer"){
                 const claimerId = ticket.get("opendiscord:claimed-by").value
                 if (!claimerId) return null
-                else return (await this.guild.client.users.fetch(claimerId))
+                else return (await guild.client.users.fetch(claimerId))
 
             }else if (user === "pinner"){
                 const pinnerId = ticket.get("opendiscord:pinned-by").value
                 if (!pinnerId) return null
-                else return (await this.guild.client.users.fetch(pinnerId))
+                else return (await guild.client.users.fetch(pinnerId))
 
             }else return null
         }catch {return null}
@@ -141,7 +150,7 @@ export class ODTicketManager extends api.ODManager<ODTicket> {
 
     /**Shortcut for getting all users that are able to view a ticket. */
     async getAllTicketParticipants(ticket:ODTicket): Promise<{user:discord.User, role:"creator"|"participant"|"admin"}[]|null> {
-        if (!this.guild) return null
+        if (!this.getGuild(ticket)) return null
         const final: {user:discord.User, role:"creator"|"participant"|"admin"}[] = []
         const channel = await this.getTicketChannel(ticket)
         if (!channel) return null
@@ -194,6 +203,8 @@ export interface ODTicketDataJson {
 export interface ODTicketJson {
     /**The id of this ticket. */
     id:string,
+    /**Discord guild that owns this ticket. Optional for backwards compatibility with legacy records. */
+    guildId?:string,
     /**The option id related to this ticket. */
     option:string,
     /**The version of Open Ticket used to create this ticket. */
@@ -212,12 +223,15 @@ export interface ODTicketJson {
 export class ODTicket extends api.ODManager<ODTicketData<api.ODValidJsonType>> {
     /**The id of this ticket. (discord channel id) */
     id:api.ODId
+    /**The Discord guild that owns this ticket. */
+    guildId:string|null
     /**The option this ticket is made of. */
     private rawOption:ODTicketOption
 
-    constructor(id:api.ODValidId, option:ODTicketOption, data:ODTicketData<api.ODValidJsonType>[]) {
+    constructor(id:api.ODValidId, option:ODTicketOption, data:ODTicketData<api.ODValidJsonType>[], guildId:string|null = null) {
         super()
         this.id = new api.ODId(id)
+        this.guildId = guildId
         this.rawOption = option
         data.forEach((data) => {
             this.add(data)
@@ -245,6 +259,7 @@ export class ODTicket extends api.ODManager<ODTicketData<api.ODValidJsonType>> {
 
         return {
             id:this.id.toString(),
+            guildId:this.guildId ?? undefined,
             option:this.option.id.value,
             version:version.toString(),
             data
@@ -253,7 +268,7 @@ export class ODTicket extends api.ODManager<ODTicketData<api.ODValidJsonType>> {
 
     /**Create a ticket from a JSON object in the database. */
     static fromJson(json:ODTicketJson, option:ODTicketOption): ODTicket {
-        return new ODTicket(json.id, option, json.data.map((data) => new ODTicketData(data.id, data.value)))
+        return new ODTicket(json.id, option, json.data.map((data) => new ODTicketData(data.id, data.value)), json.guildId ?? null)
     }
 
     get<OptionId extends keyof api.ODNoGeneric<ODTicketIdMappings>>(id:OptionId): ODTicketIdMappings[OptionId]

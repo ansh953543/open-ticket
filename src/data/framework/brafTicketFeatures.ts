@@ -14,6 +14,12 @@ const OWNER_ESCALATION_MS = 5 * 60 * 60 * 1000
 const MONITOR_INTERVAL_MS = 60 * 1000
 const bootId = Date.now()
 
+/** BRAF support automations are deliberately restricted to the configured BRAF guild. */
+function isBrafTicket(ticket:api.ODTicket):boolean {
+    const brafGuildId = opendiscord.client.mainServer?.id
+    return Boolean(brafGuildId && (ticket.guildId ?? brafGuildId) === brafGuildId)
+}
+
 type FeedbackRatings = {
     staff?: number
     experience?: number
@@ -21,6 +27,7 @@ type FeedbackRatings = {
 }
 
 type TicketMetrics = {
+    guildId?: string
     creatorId: string
     openedAt: number
     lastUserMessageAt: number
@@ -97,6 +104,7 @@ async function recordActivity(ticketId:string, type:string, actorId:string, time
 }
 
 export async function recordTicketDeletedActivity(ticket:api.ODTicket, deleter:discord.User, reason:string|null) {
+    if (!isBrafTicket(ticket)) return
     await recordActivity(ticket.id.value, "ticket_deleted", deleter.id, Date.now(), reason ? {reason} : undefined)
 }
 
@@ -121,6 +129,7 @@ async function flushPendingActivityLogs() {
 
 function createInitialMetrics(creatorId:string, openedAt:number):TicketMetrics {
     return {
+        guildId:opendiscord.client.mainServer?.id,
         creatorId,
         openedAt,
         lastUserMessageAt:openedAt,
@@ -229,10 +238,12 @@ function buildFeedbackComponents(ticketId:string, ratings:FeedbackRatings, repor
 }
 
 export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
+    if (!isBrafTicket(ticket)) return
     const creatorId = ticket.get("opendiscord:opened-by").value
     if (!creatorId) return
     const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
     const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
+    metrics.guildId = ticket.guildId ?? opendiscord.client.mainServer?.id
     const closerId = ticket.get("opendiscord:closed-by").value ?? opendiscord.client.client.user?.id ?? "bot"
     await recordActivity(ticket.id.value, "ticket_closed", closerId, ticket.get("opendiscord:closed-on").value ?? Date.now())
     if (metrics.feedbackSent || (metrics.feedbackNextAttemptAt ?? 0) > Date.now()) return
@@ -268,7 +279,7 @@ async function handleFeedbackInteraction(interaction:discord.StringSelectMenuInt
     const category = parts[2] as keyof FeedbackRatings
     if (!["staff", "experience", "system"].includes(category)) return
     const metrics = await getMetrics(ticketId)
-    if (!metrics || interaction.user.id !== metrics.creatorId) {
+    if (!metrics || metrics.guildId !== opendiscord.client.mainServer?.id || interaction.user.id !== metrics.creatorId) {
         await interaction.reply({content:"This feedback form is not assigned to your account.", ephemeral:true})
         return
     }
@@ -290,7 +301,7 @@ async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInterac
     if (parts.length !== 2 || parts[0] !== "braf-feedback-submit") return
     const ticketId = parts[1]
     const metrics = await getMetrics(ticketId)
-    if (!metrics || interaction.user.id !== metrics.creatorId) {
+    if (!metrics || metrics.guildId !== opendiscord.client.mainServer?.id || interaction.user.id !== metrics.creatorId) {
         await interaction.reply({content:"This feedback form is not assigned to your account.", ephemeral:true})
         return
     }
@@ -362,12 +373,14 @@ async function monitorTickets() {
 
     for (const ticket of opendiscord.tickets.getAll()) {
         const channel = await opendiscord.tickets.getTicketChannel(ticket).catch(() => null)
-        if (!channel || channel.isThread() || !(channel instanceof discord.TextChannel)) continue
+        // BRAF-only monitoring must never process tickets from other guilds.
+        if (!channel || channel.guild.id !== guild.id || channel.isThread() || !(channel instanceof discord.TextChannel)) continue
         const creatorId = ticket.get("opendiscord:opened-by").value
         if (!creatorId) continue
         const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
         const storedMetrics = await getMetrics(ticket.id.value)
         const metrics = storedMetrics ?? createInitialMetrics(creatorId, openedAt)
+        metrics.guildId = guild.id
         if (!storedMetrics) await recordActivity(ticket.id.value, "ticket_opened", creatorId, openedAt)
 
         if (metrics.bootId !== bootId) await syncRecentMessages(channel, ticket, metrics)
@@ -435,11 +448,12 @@ export function registerBrafTicketFeaturesTasks() {
         opendiscord.client.client.on("messageCreate", async (message) => {
             if (!message.guild || message.guild.id !== opendiscord.client.mainServer?.id || message.author.bot || message.channel.isDMBased()) return
             const ticket = opendiscord.tickets.get(message.channelId)
-            if (!ticket || ticket.get("opendiscord:closed").value) return
+            if (!ticket || !isBrafTicket(ticket) || ticket.get("opendiscord:closed").value) return
             const creatorId = ticket.get("opendiscord:opened-by").value
             if (!creatorId) return
             const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
             const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
+            metrics.guildId = message.guild.id
             await applyMessageToMetrics(message, ticket, metrics)
             await saveMetrics(ticket.id.value, metrics)
         })

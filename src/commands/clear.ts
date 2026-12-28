@@ -28,6 +28,7 @@ export async function registerCommandResponders() {
             const filter = (tempFilter) ? tempFilter.toLowerCase() as api.ODTicketClearFilter : "all"
             const channelNameList: string[] = []
             const ticketList = opendiscord.tickets.getAll().filter((ticket) => {
+                if ((ticket.guildId ?? opendiscord.client.mainServer?.id) !== guild.id) return false
                 if (filter === "all") return true
                 else if (filter === "open" && ticket.get("opendiscord:open").value) return true
                 else if (filter === "closed" && ticket.get("opendiscord:closed").value) return true
@@ -94,6 +95,7 @@ export async function registerButtonResponders() {
 
         const list: string[] = []
         const ticketList = opendiscord.tickets.getAll().filter((ticket) => {
+            if ((ticket.guildId ?? opendiscord.client.mainServer?.id) !== guild.id) return false
             if (originalClearFilter === "all") return true
             else if (originalClearFilter === "open" && ticket.get("opendiscord:open").value) return true
             else if (originalClearFilter === "closed" && ticket.get("opendiscord:closed").value) return true

@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { getGuildPermission, sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -14,7 +15,8 @@ export async function registerCommandResponders() {
             const {guild, channel, user, member} = instance
 
             //check permissions
-            const permsResult = await opendiscord.permissions.checkCommandPerms(generalConfig.data.permissions.blacklist, "support", user, member, channel, guild)
+            const permission = guild ? getGuildPermission(guild.id, "blacklist", generalConfig.data.permissions.blacklist) : generalConfig.data.permissions.blacklist
+            const permsResult = await opendiscord.permissions.checkCommandPerms(permission, "support", user, member, channel, guild)
             if (!permsResult.hasPerms){
                 if (permsResult.reason === "not-in-server") await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-not-in-guild").build("button", {channel, user}))
                 else await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-no-permissions").build(origin, {guild, channel, user, permissions:["support"]}))
@@ -84,8 +86,7 @@ export async function registerCommandResponders() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.blacklisting.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:blacklist-logs").build(origin, {guild, channel, user, mode:scope, data, reason}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:blacklist-logs").build(origin, {guild, channel, user, mode:scope, data, reason}))
             }
 
             //to dm

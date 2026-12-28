@@ -1,5 +1,6 @@
 import { opendiscord, api, utilities } from "../../index.js"
 import * as discord from "discord.js"
+import { getGuildGlobalAdminIds, getGuildOptionSettings, getGuildRoleSettings } from "../framework/guildConfig.js"
 
 const lang = opendiscord.languages
 
@@ -45,9 +46,9 @@ export const loadPanel = (panel:api.ODPanelsJsonConfig_Panel) => {
         new api.ODPanelData("opendiscord:describe-options-in-embed-description", panel.settings.describeOptionsInEmbedDescription)
     ])
 }
-export function describePanelOptions(mode:"fields", panel:api.ODPanel): {name:string, value:string}[]
-export function describePanelOptions(mode:"text", panel:api.ODPanel): string
-export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel): {name:string, value:string}[]|string {
+export function describePanelOptions(mode:"fields", panel:api.ODPanel, guildId?:string): {name:string, value:string}[]
+export function describePanelOptions(mode:"text", panel:api.ODPanel, guildId?:string): string
+export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel, guildId?:string): {name:string, value:string}[]|string {
     const generalConfig = opendiscord.configs.get("opendiscord:general")
     const layout = panel.get("opendiscord:describe-options-layout").value
     const dropdownMode = panel.get("opendiscord:dropdown").value
@@ -100,9 +101,10 @@ export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel): {
                 if (opt.exists("opendiscord:limits-enabled") && opt.get("opendiscord:limits-enabled").value) description = description + "\n" + lang.getTranslation("params.uppercase.maxTickets") + ": `" + opt.get("opendiscord:limits-maximum-user").value + "`"
             }
             if (layout === "detailed"){
-                const optionAdmins = [...opt.get("opendiscord:admins").value]
+                const optionAdmins = guildId ? [...getGuildOptionSettings(guildId, opt).admins] : [...opt.get("opendiscord:admins").value]
                 if (generalConfig.data.ticketSystem.showGlobalAdminsInPanelRoles){
-                    for (const admin of generalConfig.data.globalAdmins){
+                    const globalAdmins = guildId ? getGuildGlobalAdminIds(guildId, generalConfig.data.globalAdmins) : generalConfig.data.globalAdmins
+                    for (const admin of globalAdmins){
                         if (!optionAdmins.includes(admin)) optionAdmins.push(admin)
                     }
                 }
@@ -128,7 +130,8 @@ export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel): {
             let description = opt.exists("opendiscord:description") ? opt.get("opendiscord:description").value : "`<no-description>`"
 
             if (layout === "normal" || layout === "detailed"){
-                if (opt.exists("opendiscord:roles")) description = description + "\n" + lang.getTranslation("params.uppercase.roles") + ": " + opt.get("opendiscord:roles").value.map((admin) => discord.roleMention(admin)).join(", ")
+                const roleIds = guildId ? getGuildRoleSettings(guildId, opt).roles : opt.get("opendiscord:roles").value
+                if (roleIds.length > 0) description = description + "\n" + lang.getTranslation("params.uppercase.roles") + ": " + roleIds.map((admin) => discord.roleMention(admin)).join(", ")
             }
 
             if (description === "") description = "`<no-description>`"
@@ -154,9 +157,10 @@ export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel): {
                 if (opt.exists("opendiscord:limits-enabled") && opt.get("opendiscord:limits-enabled").value) description = description + "\n" + lang.getTranslation("params.uppercase.maxTickets") + ": `" + opt.get("opendiscord:limits-maximum-user").value + "`"
             }
             if (layout === "detailed"){
-                const optionAdmins = [...opt.get("opendiscord:admins").value]
+                const optionAdmins = guildId ? [...getGuildOptionSettings(guildId, opt).admins] : [...opt.get("opendiscord:admins").value]
                 if (generalConfig.data.ticketSystem.showGlobalAdminsInPanelRoles){
-                    for (const admin of generalConfig.data.globalAdmins){
+                    const globalAdmins = guildId ? getGuildGlobalAdminIds(guildId, generalConfig.data.globalAdmins) : generalConfig.data.globalAdmins
+                    for (const admin of globalAdmins){
                         if (!optionAdmins.includes(admin)) optionAdmins.push(admin)
                     }
                 }
@@ -182,7 +186,8 @@ export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel): {
             let description = opt.exists("opendiscord:description") ? opt.get("opendiscord:description").value : "`<no-description>`"
 
             if (layout === "normal" || layout === "detailed"){
-                if (opt.exists("opendiscord:roles")) description = description + "\n" + lang.getTranslation("params.uppercase.roles") + ": " + opt.get("opendiscord:roles").value.map((admin) => discord.roleMention(admin)).join(", ")
+                const roleIds = guildId ? getGuildRoleSettings(guildId, opt).roles : opt.get("opendiscord:roles").value
+                if (roleIds.length > 0) description = description + "\n" + lang.getTranslation("params.uppercase.roles") + ": " + roleIds.map((admin) => discord.roleMention(admin)).join(", ")
             }
 
             if (layout === "simple") return "**" + utilities.emojiTitle(emoji, name) + ":** " + description

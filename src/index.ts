@@ -360,9 +360,7 @@ const main = async () => {
             if (opendiscord.sharedFuses.getFuse("clientMultiGuildWarning")){
                 //warn if bot is in multiple servers
                 if (botServers.length > 1){
-                    opendiscord.log("This bot is part of multiple servers, but Open Ticket does not support this.", "warning")
-                    opendiscord.log("The bot may have weird behaviour when used in external servers!", "info")
-                    await utilities.timer(2000)
+                    opendiscord.log("Multi-server installation detected. Each guild's ticket configuration and permissions must be validated independently.", "info")
                 }
                 botServers.forEach((server) => {
                     //warn if bot doesn't have permissions in multiple servers

@@ -64,6 +64,7 @@ export class ODTranscriptManager<IdList extends ODTranscriptManagerIdConstraint 
  * The transcript data stored in the transcripts database of deleted tickets.
  */
 export interface ODTranscriptHistoryData {
+    guildId?:string,
     ticketId:string,
     ticketName:string,
     ticketCreatorId:string,

@@ -3,6 +3,8 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost } from "../data/framework/guildConfig.js"
+import { getGuildGlobalAdminIds, getGuildOptionSettings } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -43,9 +45,10 @@ export async function registerActions() {
                 allow:[],
                 deny:["ViewChannel", "SendMessages", "ReadMessageHistory"]
             }]
-            const globalAdmins = opendiscord.configs.get("opendiscord:general").data.globalAdmins
-            const optionAdmins = ticket.option.get("opendiscord:admins").value
-            const readonlyAdmins = ticket.option.get("opendiscord:admins-readonly").value
+            const globalAdmins = getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins).filter((admin) => guild.roles.cache.has(admin))
+            const guildOptionSettings = getGuildOptionSettings(guild.id, ticket.option)
+            const optionAdmins = guildOptionSettings.admins.filter((admin) => guild.roles.cache.has(admin))
+            const readonlyAdmins = guildOptionSettings.readonlyAdmins.filter((admin) => guild.roles.cache.has(admin))
 
             globalAdmins.forEach((admin) => {
                 permissions.push({
@@ -131,8 +134,7 @@ export async function registerActions() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.transferring.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:ticket-action-logs").build(origin, {guild, channel, user, ticket, mode:"transfer", reason, additionalData:lastCreator, additionalData2:newCreator}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:ticket-action-logs").build(origin, {guild, channel, user, ticket, mode:"transfer", reason, additionalData:lastCreator, additionalData2:newCreator}))
             }
 
             //to dm

@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -31,9 +32,9 @@ export async function registerActions() {
             for (const ticketGroup of subGroupList){
                 for (const ticket of ticketGroup){
                     const ticketChannel = await opendiscord.tickets.getTicketChannel(ticket)
-                    if (!ticketChannel) return
+                    if (!ticketChannel || ticketChannel.guild.id !== guild.id) continue
                     nameList.push("#" + ticketChannel.name)
-                    await opendiscord.actions.get("opendiscord:delete-ticket").run("clear", {guild, channel:ticketChannel, user, ticket, reason:"Cleared Ticket", sendMessage:true, withoutTranscript:false})
+                    await opendiscord.actions.get("opendiscord:delete-ticket").run("clear", {guild:ticketChannel.guild, channel:ticketChannel, user, ticket, reason:"Cleared Ticket", sendMessage:true, withoutTranscript:false})
                     await utilities.timer(2000) //wait 2sec between each deletion
                 }
                 if (groupIndex < subGroupList.length - 1) await utilities.timer(45 * 1000) //wait 45sec between each group deletion (10 tickets)
@@ -48,8 +49,7 @@ export async function registerActions() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.deleting.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:clear-logs").build(origin, {guild, channel, user, filter, list:instance.list ?? []}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:clear-logs").build(origin, {guild, channel, user, filter, list:instance.list ?? []}))
             }
         }),
         new api.ODWorker("opendiscord:logs", 0, (instance, params, origin, cancel) => {

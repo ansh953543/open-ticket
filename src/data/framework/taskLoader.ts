@@ -128,8 +128,11 @@ export async function loadDatabaseCleanersTasks() {
             for (const user of (await userDatabase.getAll())){
                 if (!validUsers.includes(user.key)){
                     try {
-                        const member = await mainServer.members.fetch(user.key)
-                        if (member) validUsers.push(member.id)
+                        let found = false
+                        for (const guild of opendiscord.client.client.guilds.cache.values()) {
+                            if (await guild.members.fetch(user.key).then(() => true).catch(() => false)) { found = true; break }
+                        }
+                        if (found) validUsers.push(user.key)
                     }catch {}
                 }
             }
@@ -139,8 +142,11 @@ export async function loadDatabaseCleanersTasks() {
                 if (stat.category.startsWith("opendiscord:user_")){
                     if (!validUsers.includes(stat.key)){
                         try {
-                            const member = await mainServer.members.fetch(stat.key)
-                            if (member) validUsers.push(member.id)
+                            let found = false
+                            for (const guild of opendiscord.client.client.guilds.cache.values()) {
+                                if (await guild.members.fetch(stat.key).then(() => true).catch(() => false)) { found = true; break }
+                            }
+                            if (found) validUsers.push(stat.key)
                         }catch {}
                     }
                 }
@@ -165,7 +171,11 @@ export async function loadDatabaseCleanersTasks() {
 
         //delete user from database on leave
         opendiscord.client.client.on("guildMemberRemove", async (member) => {
-            if (member.guild.id !== mainServer.id) return
+            // A user record is shared across guilds; preserve it while the member remains in any other server.
+            for (const guild of opendiscord.client.client.guilds.cache.values()) {
+                if (guild.id === member.guild.id) continue
+                if (await guild.members.fetch(member.id).then(() => true).catch(() => false)) return
+            }
 
             //remove unused user
             for (const user of (await userDatabase.getAll())){
@@ -193,8 +203,8 @@ export async function loadDatabaseCleanersTasks() {
         for (const ticket of (await ticketDatabase.getAll())){
             if (!validTickets.includes(ticket.key)){
                 try {
-                    const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, ticket.key)
-                    if (channel) validTickets.push(channel.id)
+                    const channel = await opendiscord.client.client.channels.fetch(ticket.key).catch(() => null)
+                    if (channel && channel.isTextBased() && !channel.isDMBased()) validTickets.push(channel.id)
                 }catch {}
             }
         }
@@ -204,8 +214,8 @@ export async function loadDatabaseCleanersTasks() {
             if (stat.category.startsWith("opendiscord:ticket_")){
                 if (!validTickets.includes(stat.key)){
                     try {
-                        const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, stat.key)
-                        if (channel) validTickets.push(channel.id)
+                        const channel = await opendiscord.client.client.channels.fetch(stat.key).catch(() => null)
+                        if (channel && channel.isTextBased() && !channel.isDMBased()) validTickets.push(channel.id)
                     }catch {}
                 }
             }
@@ -230,7 +240,7 @@ export async function loadDatabaseCleanersTasks() {
 
         //delete ticket from database on delete
         opendiscord.client.client.on("channelDelete", async (channel) => {
-            if (channel.isDMBased() || channel.guild.id !== mainServer.id) return
+            if (channel.isDMBased()) return
 
             //remove unused ticket
             for (const ticket of (await ticketDatabase.getAll())){
@@ -256,8 +266,9 @@ export async function loadDatabaseCleanersTasks() {
         //preserve max 20 transcripts per user (async)
         const userCount: Map<string, number> = new Map()
         for (const {key, value:transcript}of (await transcriptsDatabase.getCategory("opendiscord:transcript") ?? []).sort((a, b) => (b.value.ticketDeletedDate ?? 0) - (a.value.ticketDeletedDate ?? 0))){
-            const currentAmount = userCount.get(transcript.ticketCreatorId) ?? 0
-            userCount.set(transcript.ticketCreatorId, currentAmount + 1)
+            const ownerKey = (transcript.guildId ?? mainServer?.id ?? "legacy") + ":" + transcript.ticketCreatorId
+            const currentAmount = userCount.get(ownerKey) ?? 0
+            userCount.set(ownerKey, currentAmount + 1)
 
             if (currentAmount > 20) transcriptsDatabase.delete("opendiscord:transcript", key)
         }
@@ -277,14 +288,14 @@ export async function loadPanelAutoUpdateTasks() {
                 if (!panel || !panelState.data.panelAutoUpdate) continue
 
                 //fetch panel channel
-                const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, panelState.channelId)
-                if (!channel) continue
+                const channel = await opendiscord.client.client.channels.fetch(panelState.channelId).catch(() => null)
+                if (!(channel instanceof discord.TextChannel)) continue
 
                 //fetch panel message
                 const message = await opendiscord.client.fetchChannelMessage(channel, panelState.messageId)
                 if (!message || !message.editable || message.flags.has("Ephemeral")) continue
 
-                const panelMessage = await message.edit((await opendiscord.builders.messages.getSafe("opendiscord:panel").build("auto-update", {guild:mainServer, channel, user:opendiscord.client.client.user, panel, isSubPanel:false})).message)
+                const panelMessage = await message.edit((await opendiscord.builders.messages.getSafe("opendiscord:panel").build("auto-update", {guild:channel.guild, channel, user:opendiscord.client.client.user, panel, isSubPanel:false})).message)
                 if (panelMessage) await panelMsgState.setMsgState({channel, message:panelMessage}, {
                     messageOrigin:"auto-update",
                     panelId:panel.id.value,
@@ -381,7 +392,7 @@ export async function loadAutoTasks() {
             let count = 0
             for (const ticket of opendiscord.tickets.getAll()){
                 const channel = await opendiscord.tickets.getTicketChannel(ticket)
-                if (!channel) return
+                if (!channel) continue
                 const lastMessage = (await channel.messages.fetch({limit:5})).first()
                 if (lastMessage && !ticket.get("opendiscord:closed").value){
                     //ticket has last message
@@ -418,7 +429,7 @@ export async function loadAutoTasks() {
             for (const ticket of opendiscord.tickets.getAll()){
                 if (ticket.get("opendiscord:opened-by").value === member.id){
                     const channel = await opendiscord.tickets.getTicketChannel(ticket)
-                    if (!channel) return
+                    if (!channel || (ticket.guildId ?? mainServer?.id) !== member.guild.id) continue
                     //ticket has been created by this user
                     const disableOnClaim = ticket.option.get("opendiscord:autoclose-disable-claim").value && ticket.get("opendiscord:claimed").value
                     const enabled = (disableOnClaim || !ticket.get("opendiscord:autoclose-enabled").value) ? false : ticket.option.get("opendiscord:autoclose-enable-leave")
@@ -446,7 +457,7 @@ export async function loadAutoTasks() {
             let count = 0
             for (const ticket of opendiscord.tickets.getAll()){
                 const channel = await opendiscord.tickets.getTicketChannel(ticket)
-                if (!channel) return
+                if (!channel) continue
                 const lastMessage = (await channel.messages.fetch({limit:5})).first()
                 if (lastMessage){
                     //ticket has last message
@@ -479,7 +490,7 @@ export async function loadAutoTasks() {
             for (const ticket of opendiscord.tickets.getAll()){
                 if (ticket.get("opendiscord:opened-by").value === member.id){
                     const channel = await opendiscord.tickets.getTicketChannel(ticket)
-                    if (!channel) return
+                    if (!channel || (ticket.guildId ?? mainServer?.id) !== member.guild.id) continue
                     //ticket has been created by this user
                     const disableOnClaim = ticket.option.get("opendiscord:autodelete-disable-claim").value && ticket.get("opendiscord:claimed").value
                     const disableWhenNotClosed = generalConfig.data.ticketSystem.autodeleteRequiresClosedTicket && !ticket.get("opendiscord:closed").value

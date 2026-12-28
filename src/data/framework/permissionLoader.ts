@@ -1,5 +1,6 @@
 import { opendiscord, api, utilities } from "../../index.js"
 import * as discord from "discord.js"
+import { getGuildGlobalAdminIds, getGuildOptionSettings, getGuildSettings, isPrimaryGuild } from "./guildConfig.js"
 
 export async function loadAllPermissions() {
     const generalConfig = opendiscord.configs.get("opendiscord:general")
@@ -19,33 +20,46 @@ export async function loadAllPermissions() {
     const owner = (await mainServer.members.fetch(mainServer.ownerId)).user
     opendiscord.permissions.add(new api.ODPermission("opendiscord:owner-" + owner.id, "global-user", "owner", owner))
 
-    //GLOBAL ADMINS
-    for (const admin of generalConfig.data.globalAdmins){
-        const role = await opendiscord.client.fetchGuildRole(mainServer, admin)
-        if (!role) {
-            opendiscord.log("Unable to register permission for global admin; skipping missing role.", "error", [
-                {key:"roleid", value:admin}
-            ])
-            continue
+    //GUILD-SCOPED GLOBAL ADMINS
+    const registerGuildGlobalAdminPermissions = async (guild:discord.Guild) => {
+        const guildSettings = getGuildSettings(guild.id)
+        const permissionValues = Object.values({...(isPrimaryGuild(guild.id) ? generalConfig.data.permissions : {}), ...(guildSettings.permissions ?? {})})
+        const customPermissionRoles = permissionValues.filter((value) => typeof value === "string" && !["none", "everyone", "admin"].includes(value))
+        const adminIds = [...new Set([...getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins), ...customPermissionRoles])]
+        for (const admin of adminIds){
+            const permissionId = "opendiscord:global-admin-" + guild.id + "-" + admin
+            if (opendiscord.permissions.exists(permissionId)) continue
+            const role = await opendiscord.client.fetchGuildRole(guild, admin)
+            if (!role) {
+                opendiscord.log("Unable to register permission for a guild global admin; skipping missing role.", "error", [
+                    {key:"guildid", value:guild.id, hidden:true},
+                    {key:"roleid", value:admin}
+                ])
+                continue
+            }
+            opendiscord.permissions.add(new api.ODPermission(permissionId, "global-role", "admin", role))
         }
-
-        opendiscord.permissions.add(new api.ODPermission("opendiscord:global-admin-" + admin, "global-role", "admin", role))
     }
+    for (const guild of opendiscord.client.client.guilds.cache.values()) await registerGuildGlobalAdminPermissions(guild)
+    opendiscord.client.client.on("guildCreate", registerGuildGlobalAdminPermissions)
 
     //TICKET ADMINS
     await opendiscord.tickets.loopAll(async (ticket) => {
         try {
-            const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, ticket.id.value)
+            const guild = opendiscord.tickets.getGuild(ticket)
+            if (!guild) return
+            const channel = await opendiscord.client.fetchGuildTextChannel(guild, ticket.id.value)
             if (!channel) return
 
-            const admins = ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []
-            const readAdmins = ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []
+            const guildOptionSettings = getGuildOptionSettings(guild.id, ticket.option)
+            const admins = guildOptionSettings.admins
+            const readAdmins = guildOptionSettings.readonlyAdmins
             const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
 
             for (const admin of admins.concat(readAdmins)){
                 if (escalated && admin !== "1531912410946863134") continue
                 if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
-                const role = await mainServer.roles.fetch(admin)
+                const role = await guild.roles.fetch(admin)
                 if (!role) {
                     opendiscord.log("Unable to register permission for ticket admin; skipping missing role.", "error", [
                         {key:"roleid", value:admin},
@@ -64,18 +78,19 @@ export async function loadAllPermissions() {
 }
 
 export const addTicketPermissions = async (ticket:api.ODTicket) => {
-    const mainServer = opendiscord.client.mainServer
-    if (!mainServer) return
-    const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, ticket.id.value)
+    const guild = opendiscord.tickets.getGuild(ticket)
+    if (!guild) return
+    const channel = await opendiscord.client.fetchGuildTextChannel(guild, ticket.id.value)
     if (!channel) return
 
     const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
-    const admins = (ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []).filter((admin) => !escalated || admin === "1531912410946863134")
-    const readAdmins = (ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []).filter((admin) => !escalated || admin === "1531912410946863134")
+    const guildOptionSettings = getGuildOptionSettings(guild.id, ticket.option)
+    const admins = guildOptionSettings.admins.filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === "1531912410946863134"))
+    const readAdmins = guildOptionSettings.readonlyAdmins.filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === "1531912410946863134"))
 
     for (const admin of admins.concat(readAdmins)){
         if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
-        const role = await mainServer.roles.fetch(admin)
+        const role = await guild.roles.fetch(admin)
         if (!role) {
             opendiscord.log("Unable to register permission for ticket admin; skipping missing role.", "error", [
                 {key:"roleid", value:admin},
@@ -89,8 +104,13 @@ export const addTicketPermissions = async (ticket:api.ODTicket) => {
 }
 
 export const removeTicketPermissions = async (ticket:api.ODTicket) => {
-    const admins = ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []
-    const readAdmins = ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []
+    const guild = opendiscord.tickets.getGuild(ticket)
+    const guildOptionSettings = guild ? getGuildOptionSettings(guild.id, ticket.option) : {
+        admins:ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : [],
+        readonlyAdmins:ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []
+    }
+    const admins = guildOptionSettings.admins
+    const readAdmins = guildOptionSettings.readonlyAdmins
 
     for (const admin of admins.concat(readAdmins)){
         if (!opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue

@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost, getGuildGlobalAdminIds, getGuildOptionSettings } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 const lang = opendiscord.languages
@@ -39,11 +40,12 @@ export async function registerActions() {
                 allow:[],
                 deny:["ViewChannel", "SendMessages", "ReadMessageHistory"]
             }]
-            const globalAdmins = opendiscord.configs.get("opendiscord:general").data.globalAdmins
-            const optionAdmins = option.get("opendiscord:admins").value
-            const readonlyAdmins = option.get("opendiscord:admins-readonly").value
+            const globalAdmins = getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins).filter((id) => guild.roles.cache.has(id))
+            const guildOptionSettings = getGuildOptionSettings(guild.id, option)
+            const optionAdmins = guildOptionSettings.admins.filter((id) => guild.roles.cache.has(id))
+            const readonlyAdmins = guildOptionSettings.readonlyAdmins.filter((id) => guild.roles.cache.has(id))
 
-            globalAdmins.forEach((admin) => {
+            globalAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 permissions.push({
                     type:discord.OverwriteType.Role,
                     id:admin,
@@ -51,7 +53,7 @@ export async function registerActions() {
                     deny:[]
                 })
             })
-            optionAdmins.forEach((admin) => {
+            optionAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 if (globalAdmins.includes(admin)) return
                 permissions.push({
                     type:discord.OverwriteType.Role,
@@ -60,7 +62,7 @@ export async function registerActions() {
                     deny:[]
                 })
             })
-            readonlyAdmins.forEach((admin) => {
+            readonlyAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 if (globalAdmins.includes(admin)) return
                 if (optionAdmins.includes(admin)) return
                 permissions.push({
@@ -155,7 +157,7 @@ export async function registerActions() {
                 new api.ODTicketData("opendiscord:topic", option.get("opendiscord:channel-topic").value),
                 new api.ODTicketData("opendiscord:message-sent", false),
                 new api.ODTicketData("opendiscord:admin-message-sent", false)
-            ])
+            ], guild.id)
 
             //manage stats
             await opendiscord.statistics.get("opendiscord:global").setStat("opendiscord:tickets-created", 1, "increase")
@@ -224,8 +226,7 @@ export async function registerActions() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.creation.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:ticket-created-logs").build(origin, {guild, channel, user, ticket}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:ticket-created-logs").build(origin, {guild, channel, user, ticket}))
             }
 
             //to dm

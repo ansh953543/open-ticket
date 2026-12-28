@@ -2,6 +2,7 @@
 //OPEN TICKET UTILITY FUNCTIONS
 ///////////////////////////////////////
 import { opendiscord, api, utilities } from "../index.js"
+import { getGuildPermission } from "../data/framework/guildConfig.js"
 import * as discord from "discord.js"
 
 /**Check the ticket creation permissions like: cooldown, limits, blacklist, ... */
@@ -48,7 +49,8 @@ export async function replyHasPermissions(instance:api.ODButtonResponderInstance
     //check permissions
     const {user, member, channel, guild} = instance
     const generalConfig = opendiscord.configs.get("opendiscord:general")
-    const permsResult = await opendiscord.permissions.checkCommandPerms(generalConfig.data.permissions[commandName], "support", user, member, channel, guild, settings)
+    const permission = guild ? getGuildPermission(guild.id, commandName, generalConfig.data.permissions[commandName]) : generalConfig.data.permissions[commandName]
+    const permsResult = await opendiscord.permissions.checkCommandPerms(permission, "support", user, member, channel, guild, settings)
 
     if (!permsResult.hasPerms){
         if (permsResult.reason === "not-in-server" && channel) await instance.reply(await opendiscord.builders.messages.getSafe("opendiscord:error-not-in-guild").build("button", {channel, user}))
@@ -173,7 +175,8 @@ export async function replyMessageMustBeSentBeforeClose(instance:api.ODButtonRes
     const {user, member, channel, guild} = instance
     const generalConfig = opendiscord.configs.get("opendiscord:general")
     const lang = opendiscord.languages
-    const permsResult = await opendiscord.permissions.checkCommandPerms(generalConfig.data.permissions[commandName], "support", user, member, channel, guild)
+    const permission = guild ? getGuildPermission(guild.id, commandName, generalConfig.data.permissions[commandName]) : generalConfig.data.permissions[commandName]
+    const permsResult = await opendiscord.permissions.checkCommandPerms(permission, "support", user, member, channel, guild)
 
     if (!permsResult.hasPerms) throw new api.ODSystemError("Please check permissions before using replyMessageMustBeSentBeforeClose()")
     if (!guild || channel.isDMBased()) throw new api.ODSystemError("replyMessageMustBeSentBeforeClose() must be used in a guild and not a DM channel.")

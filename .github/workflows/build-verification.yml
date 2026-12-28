@@ -6,6 +6,7 @@ on:
       - main
       - braf-support-features
       - braf-ticket-reliability-fixes
+      - feature/multi-server-isolation
   pull_request:
     branches:
       - main
@@ -25,3 +26,5 @@ jobs:
         run: npm ci
       - name: Compile Open Ticket
         run: npm run build
+      - name: Run multi-server isolation tests
+        run: npm run test:multiserver

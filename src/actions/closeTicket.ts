@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost, getGuildGlobalAdminIds, getGuildOptionSettings } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 const OWNERSHIP_ROLE_ID = "1531912410946863134"
@@ -86,9 +87,10 @@ export async function registerActions() {
                 deny:["ViewChannel", "SendMessages", "ReadMessageHistory"]
             }]
             const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
-            const globalAdmins = opendiscord.configs.get("opendiscord:general").data.globalAdmins.filter((admin) => !escalated || admin === OWNERSHIP_ROLE_ID)
-            const optionAdmins = ticket.option.get("opendiscord:admins").value.filter((admin) => !escalated || admin === OWNERSHIP_ROLE_ID)
-            const readonlyAdmins = ticket.option.get("opendiscord:admins-readonly").value.filter((admin) => !escalated || admin === OWNERSHIP_ROLE_ID)
+            const globalAdmins = getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins).filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === OWNERSHIP_ROLE_ID))
+            const guildOptionSettings = getGuildOptionSettings(guild.id, ticket.option)
+            const optionAdmins = guildOptionSettings.admins.filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === OWNERSHIP_ROLE_ID))
+            const readonlyAdmins = guildOptionSettings.readonlyAdmins.filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === OWNERSHIP_ROLE_ID))
 
             globalAdmins.forEach((admin) => {
                 permissions.push({
@@ -167,8 +169,7 @@ export async function registerActions() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.closing.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:ticket-action-logs").build(origin, {guild, channel, user, ticket, mode:"close", reason, additionalData:null}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:ticket-action-logs").build(origin, {guild, channel, user, ticket, mode:"close", reason, additionalData:null}))
             }
 
             //to dm
