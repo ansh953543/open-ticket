@@ -1,0 +1,22 @@
+{
+    // Configure additional Discord servers here. Guild IDs are the top-level keys.
+    // The primary server (config/general.jsonc -> serverId) keeps its existing settings.
+    // For each additional server, set its own staff roles and ticket categories.
+    "guilds": {
+        // "YOUR_GUILD_ID": {
+        //     "globalAdmins": ["YOUR_ADMIN_ROLE_ID"],
+        //     "ticketOptions": {
+        //         "support": {
+        //             "admins": ["YOUR_SUPPORT_ROLE_ID"],
+        //             "readonlyAdmins": ["YOUR_READ_ONLY_ROLE_ID"],
+        //             "categoryId": "YOUR_OPEN_TICKETS_CATEGORY_ID"
+        //         }
+        //     },
+        //     "ticketSystem": {
+        //         "closedCategory": { "enabled": true, "categoryId": "YOUR_CLOSED_CATEGORY_ID" },
+        //         "backupCategory": { "enabled": false, "categoryId": "" },
+        //         "claimedCategories": []
+        //     }
+        // }
+    }
+}
