@@ -18,6 +18,12 @@ For every additional server, add a guild entry to `config/guilds.json`. Example:
           "categoryId": "YOUR_OPEN_TICKETS_CATEGORY_ID"
         }
       },
+      "roleOptions": {
+        "member-roles": {
+          "roles": ["YOUR_MEMBER_ROLE_ID"],
+          "removeRolesOnAdd": []
+        }
+      },
       "logs": {
         "channelId": "YOUR_LOGS_CHANNEL_ID"
       },
@@ -47,6 +53,9 @@ For every additional server, add a guild entry to `config/guilds.json`. Example:
 - `admins`: staff roles for that ticket option in this guild.
 - `readonlyAdmins`: read-only staff roles for that option in this guild.
 - `categoryId`: open-ticket category for that option. Use `null` to disable the category.
+- `roleOptions`: optional overrides for reaction-role options, keyed by option ID.
+- `roleOptions[optionId].roles`: roles to add/remove in this guild.
+- `roleOptions[optionId].removeRolesOnAdd`: roles to remove when a configured role is added.
 - `closedCategory`: optional closed-ticket category for this guild.
 - `backupCategory`: optional overflow category for this guild.
 - `claimedCategories`: optional per-staff claimed-ticket categories.
