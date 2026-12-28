@@ -266,8 +266,9 @@ export async function loadDatabaseCleanersTasks() {
         //preserve max 20 transcripts per user (async)
         const userCount: Map<string, number> = new Map()
         for (const {key, value:transcript}of (await transcriptsDatabase.getCategory("opendiscord:transcript") ?? []).sort((a, b) => (b.value.ticketDeletedDate ?? 0) - (a.value.ticketDeletedDate ?? 0))){
-            const currentAmount = userCount.get(transcript.ticketCreatorId) ?? 0
-            userCount.set(transcript.ticketCreatorId, currentAmount + 1)
+            const ownerKey = (transcript.guildId ?? mainServer?.id ?? "legacy") + ":" + transcript.ticketCreatorId
+            const currentAmount = userCount.get(ownerKey) ?? 0
+            userCount.set(ownerKey, currentAmount + 1)
 
             if (currentAmount > 20) transcriptsDatabase.delete("opendiscord:transcript", key)
         }
