@@ -2,26 +2,16 @@ import fs from "node:fs"
 import path from "node:path"
 import { opendiscord, api } from "../../index.js"
 import * as discord from "discord.js"
+import {
+    resolveGuildGlobalAdminIds,
+    resolveGuildOptionSettings,
+    resolveGuildCategorySettings,
+    resolveGuildRoleSettings,
+    resolveGuildPermission,
+    type GuildSettings
+} from "./guildConfigResolver.js"
 
-export type GuildOptionOverrides = {
-    admins?:string[]
-    readonlyAdmins?:string[]
-    categoryId?:string|null
-}
-
-export type GuildSettings = {
-    globalAdmins?:string[]
-    permissions?:Record<string,string>
-    ticketOptions?:Record<string, GuildOptionOverrides>
-    roleOptions?:Record<string, {roles?:string[], removeRolesOnAdd?:string[]}>
-    logs?:{channelId?:string}
-    transcripts?:{channelId?:string}
-    ticketSystem?:{
-        closedCategory?:{enabled?:boolean, categoryId?:string|null}
-        backupCategory?:{enabled?:boolean, categoryId?:string|null}
-        claimedCategories?:{user:string, category:string}[]
-    }
-}
+export type { GuildOptionOverrides, GuildRoleOverrides, GuildSettings } from "./guildConfigResolver.js"
 
 type GuildConfigFile = { guilds?:Record<string, GuildSettings> }
 let cachedConfig:GuildConfigFile|null = null
@@ -46,34 +36,45 @@ export function isPrimaryGuild(guildId:string):boolean {
 }
 
 export function getGuildGlobalAdminIds(guildId:string, legacyDefaults:string[] = []):string[] {
-    const settings = getGuildSettings(guildId)
-    return settings.globalAdmins ?? (isPrimaryGuild(guildId) ? legacyDefaults : [])
+    return resolveGuildGlobalAdminIds(guildId, opendiscord.client.mainServer?.id ?? null, getGuildSettings(guildId), legacyDefaults)
 }
 
 export function getGuildOptionSettings(guildId:string, option:api.ODTicketOption):{admins:string[], readonlyAdmins:string[], categoryId:string|null} {
-    const settings = getGuildSettings(guildId).ticketOptions?.[option.id.value]
-    if (isPrimaryGuild(guildId)) {
-        return {
-            admins:settings?.admins ?? option.get("opendiscord:admins").value,
-            readonlyAdmins:settings?.readonlyAdmins ?? option.get("opendiscord:admins-readonly").value,
-            categoryId:settings && Object.prototype.hasOwnProperty.call(settings, "categoryId") ? (settings.categoryId ?? null) : (option.get("opendiscord:channel-category").value ?? null)
+    return resolveGuildOptionSettings(
+        guildId,
+        opendiscord.client.mainServer?.id ?? null,
+        getGuildSettings(guildId).ticketOptions?.[option.id.value],
+        {
+            admins:option.get("opendiscord:admins").value,
+            readonlyAdmins:option.get("opendiscord:admins-readonly").value,
+            categoryId:option.get("opendiscord:channel-category").value ?? null
         }
-    }
-    return {
-        admins:settings?.admins ?? [],
-        readonlyAdmins:settings?.readonlyAdmins ?? [],
-        categoryId:settings?.categoryId ?? null
-    }
+    )
 }
 
 export function getGuildCategorySettings(guildId:string, generalConfig:any) {
-    const configured = getGuildSettings(guildId).ticketSystem ?? {}
-    const primary = isPrimaryGuild(guildId)
-    return {
-        closedCategory:primary ? (configured.closedCategory ?? generalConfig.data.ticketSystem.closedCategory) : (configured.closedCategory ?? {enabled:false, categoryId:""}),
-        backupCategory:primary ? (configured.backupCategory ?? generalConfig.data.ticketSystem.backupCategory) : (configured.backupCategory ?? {enabled:false, categoryId:""}),
-        claimedCategories:primary ? (configured.claimedCategories ?? generalConfig.data.ticketSystem.claimedCategories) : (configured.claimedCategories ?? [])
-    }
+    return resolveGuildCategorySettings(
+        guildId,
+        opendiscord.client.mainServer?.id ?? null,
+        getGuildSettings(guildId).ticketSystem,
+        {
+            closedCategory:generalConfig.data.ticketSystem.closedCategory,
+            backupCategory:generalConfig.data.ticketSystem.backupCategory,
+            claimedCategories:generalConfig.data.ticketSystem.claimedCategories
+        }
+    )
+}
+
+export function getGuildRoleSettings(guildId:string, option:any):{roles:string[], removeRolesOnAdd:string[]} {
+    return resolveGuildRoleSettings(
+        guildId,
+        opendiscord.client.mainServer?.id ?? null,
+        getGuildSettings(guildId).roleOptions?.[option.id.value],
+        {
+            roles:option.get("opendiscord:roles").value,
+            removeRolesOnAdd:option.get("opendiscord:remove-roles-on-add").value
+        }
+    )
 }
 
 /** Send a log/transcript post without ever routing an external guild's content into BRAF's channels. */
@@ -96,17 +97,6 @@ export async function sendGuildPost(guild:discord.Guild, postId:"opendiscord:log
     }
 }
 
-export function getGuildRoleSettings(guildId:string, option:any):{roles:string[], removeRolesOnAdd:string[]} {
-    const configured = getGuildSettings(guildId).roleOptions?.[option.id.value]
-    if (isPrimaryGuild(guildId)) {
-        return {
-            roles:configured?.roles ?? option.get("opendiscord:roles").value,
-            removeRolesOnAdd:configured?.removeRolesOnAdd ?? option.get("opendiscord:remove-roles-on-add").value
-        }
-    }
-    return {roles:configured?.roles ?? [], removeRolesOnAdd:configured?.removeRolesOnAdd ?? []}
-}
-
 export function getGuildPermission(guildId:string, permissionKey:string, fallback:string):string {
-    return getGuildSettings(guildId).permissions?.[permissionKey] ?? fallback
+    return resolveGuildPermission(guildId, opendiscord.client.mainServer?.id ?? null, getGuildSettings(guildId), permissionKey, fallback)
 }
