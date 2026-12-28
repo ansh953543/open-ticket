@@ -4,11 +4,13 @@ export type GuildOptionOverrides = {
     categoryId?:string|null
 }
 
+export type GuildRoleOverrides = { roles?:string[], removeRolesOnAdd?:string[] }
+
 export type GuildSettings = {
     globalAdmins?:string[]
     permissions?:Record<string,string>
     ticketOptions?:Record<string, GuildOptionOverrides>
-    roleOptions?:Record<string, {roles?:string[], removeRolesOnAdd?:string[]}>
+    roleOptions?:Record<string, GuildRoleOverrides>
     logs?:{channelId?:string}
     transcripts?:{channelId?:string}
     ticketSystem?:{
@@ -59,7 +61,7 @@ export function resolveGuildCategorySettings(
 export function resolveGuildRoleSettings(
     guildId:string,
     primaryGuildId:string|null,
-    configured:GuildSettings["roleOptions"] extends Record<string, infer T> ? T|undefined : never,
+    configured:GuildRoleOverrides|undefined,
     defaults:{roles:string[], removeRolesOnAdd:string[]}
 ):{roles:string[], removeRolesOnAdd:string[]} {
     if (guildId === primaryGuildId) {
