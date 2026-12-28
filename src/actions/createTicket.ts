@@ -43,7 +43,7 @@ export async function registerActions() {
             const optionAdmins = option.get("opendiscord:admins").value
             const readonlyAdmins = option.get("opendiscord:admins-readonly").value
 
-            globalAdmins.forEach((admin) => {
+            globalAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 permissions.push({
                     type:discord.OverwriteType.Role,
                     id:admin,
@@ -51,7 +51,7 @@ export async function registerActions() {
                     deny:[]
                 })
             })
-            optionAdmins.forEach((admin) => {
+            optionAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 if (globalAdmins.includes(admin)) return
                 permissions.push({
                     type:discord.OverwriteType.Role,
@@ -60,7 +60,7 @@ export async function registerActions() {
                     deny:[]
                 })
             })
-            readonlyAdmins.forEach((admin) => {
+            readonlyAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 if (globalAdmins.includes(admin)) return
                 if (optionAdmins.includes(admin)) return
                 permissions.push({
