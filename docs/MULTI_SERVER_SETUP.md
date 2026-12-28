@@ -11,6 +11,11 @@ For every additional server, add a guild entry to `config/guilds.json`. Example:
   "guilds": {
     "YOUR_GUILD_ID": {
       "globalAdmins": ["YOUR_ADMIN_ROLE_ID"],
+      "permissions": {
+        "clear": "YOUR_ADMIN_ROLE_ID",
+        "close": "admin",
+        "delete": "admin"
+      },
       "ticketOptions": {
         "support": {
           "admins": ["YOUR_SUPPORT_ROLE_ID"],
@@ -49,6 +54,7 @@ For every additional server, add a guild entry to `config/guilds.json`. Example:
 ## Fields
 
 - `globalAdmins`: role IDs with server-wide ticket staff access in that guild.
+- `permissions`: optional command permission overrides keyed by permission name, using `none`, `everyone`, `admin`, or a role ID. Unspecified permissions use the shared defaults.
 - `ticketOptions`: overrides keyed by the option ID from `config/options.jsonc`.
 - `admins`: staff roles for that ticket option in this guild.
 - `readonlyAdmins`: read-only staff roles for that option in this guild.
