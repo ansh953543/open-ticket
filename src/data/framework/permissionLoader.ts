@@ -1,6 +1,6 @@
 import { opendiscord, api, utilities } from "../../index.js"
 import * as discord from "discord.js"
-import { getGuildOptionSettings } from "./guildConfig.js"
+import { getGuildGlobalAdminIds, getGuildOptionSettings } from "./guildConfig.js"
 
 export async function loadAllPermissions() {
     const generalConfig = opendiscord.configs.get("opendiscord:general")
@@ -20,17 +20,20 @@ export async function loadAllPermissions() {
     const owner = (await mainServer.members.fetch(mainServer.ownerId)).user
     opendiscord.permissions.add(new api.ODPermission("opendiscord:owner-" + owner.id, "global-user", "owner", owner))
 
-    //GLOBAL ADMINS
-    for (const admin of generalConfig.data.globalAdmins){
-        const role = await opendiscord.client.fetchGuildRole(mainServer, admin)
-        if (!role) {
-            opendiscord.log("Unable to register permission for global admin; skipping missing role.", "error", [
-                {key:"roleid", value:admin}
-            ])
-            continue
+    //GUILD-SCOPED GLOBAL ADMINS
+    for (const guild of opendiscord.client.client.guilds.cache.values()){
+        const adminIds = getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins)
+        for (const admin of adminIds){
+            const role = await opendiscord.client.fetchGuildRole(guild, admin)
+            if (!role) {
+                opendiscord.log("Unable to register permission for a guild global admin; skipping missing role.", "error", [
+                    {key:"guildid", value:guild.id, hidden:true},
+                    {key:"roleid", value:admin}
+                ])
+                continue
+            }
+            opendiscord.permissions.add(new api.ODPermission("opendiscord:global-admin-" + guild.id + "-" + admin, "global-role", "admin", role))
         }
-
-        opendiscord.permissions.add(new api.ODPermission("opendiscord:global-admin-" + admin, "global-role", "admin", role))
     }
 
     //TICKET ADMINS
