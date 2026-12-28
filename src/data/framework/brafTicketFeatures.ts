@@ -362,7 +362,8 @@ async function monitorTickets() {
 
     for (const ticket of opendiscord.tickets.getAll()) {
         const channel = await opendiscord.tickets.getTicketChannel(ticket).catch(() => null)
-        if (!channel || channel.isThread() || !(channel instanceof discord.TextChannel)) continue
+        // BRAF-only monitoring must never process tickets from other guilds.
+        if (!channel || channel.guild.id !== guild.id || channel.isThread() || !(channel instanceof discord.TextChannel)) continue
         const creatorId = ticket.get("opendiscord:opened-by").value
         if (!creatorId) continue
         const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
