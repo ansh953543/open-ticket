@@ -32,9 +32,9 @@ export async function registerActions() {
             for (const ticketGroup of subGroupList){
                 for (const ticket of ticketGroup){
                     const ticketChannel = await opendiscord.tickets.getTicketChannel(ticket)
-                    if (!ticketChannel) return
+                    if (!ticketChannel || ticketChannel.guild.id !== guild.id) continue
                     nameList.push("#" + ticketChannel.name)
-                    await opendiscord.actions.get("opendiscord:delete-ticket").run("clear", {guild, channel:ticketChannel, user, ticket, reason:"Cleared Ticket", sendMessage:true, withoutTranscript:false})
+                    await opendiscord.actions.get("opendiscord:delete-ticket").run("clear", {guild:ticketChannel.guild, channel:ticketChannel, user, ticket, reason:"Cleared Ticket", sendMessage:true, withoutTranscript:false})
                     await utilities.timer(2000) //wait 2sec between each deletion
                 }
                 if (groupIndex < subGroupList.length - 1) await utilities.timer(45 * 1000) //wait 45sec between each group deletion (10 tickets)
