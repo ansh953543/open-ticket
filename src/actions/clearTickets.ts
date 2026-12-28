@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -48,8 +49,7 @@ export async function registerActions() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.deleting.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:clear-logs").build(origin, {guild, channel, user, filter, list:instance.list ?? []}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:clear-logs").build(origin, {guild, channel, user, filter, list:instance.list ?? []}))
             }
         }),
         new api.ODWorker("opendiscord:logs", 0, (instance, params, origin, cancel) => {
