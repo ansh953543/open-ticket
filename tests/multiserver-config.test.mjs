@@ -64,10 +64,13 @@ test("external guild uses only its own configured roles and categories", () => {
 })
 
 test("one external guild's overrides never leak into another guild", () => {
-    const settings = {globalAdmins:["secondary-admin"], ticketOptions:{support:{admins:["secondary-support"]}}}
-    assert.deepEqual(resolveGuildGlobalAdminIds(other, primary, {}, ["braf-admin"]), [])
-    assert.deepEqual(resolveGuildOptionSettings(other, primary, settings.ticketOptions.support, defaults), {
-        admins:["secondary-support"], readonlyAdmins:[], categoryId:null
+    const guildSettings = {
+        [secondary]: {globalAdmins:["secondary-admin"], ticketOptions:{support:{admins:["secondary-support"]}}}
+    }
+    const otherSettings = guildSettings[other] ?? {}
+    assert.deepEqual(resolveGuildGlobalAdminIds(other, primary, otherSettings), [])
+    assert.deepEqual(resolveGuildOptionSettings(other, primary, otherSettings.ticketOptions?.support, defaults), {
+        admins:[], readonlyAdmins:[], categoryId:null
     })
 })
 
