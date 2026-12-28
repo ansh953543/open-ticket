@@ -1,0 +1,72 @@
+import fs from "node:fs"
+import path from "node:path"
+import { opendiscord, api } from "../../index.js"
+
+export type GuildOptionOverrides = {
+    admins?:string[]
+    readonlyAdmins?:string[]
+    categoryId?:string|null
+}
+
+export type GuildSettings = {
+    globalAdmins?:string[]
+    ticketOptions?:Record<string, GuildOptionOverrides>
+    ticketSystem?:{
+        closedCategory?:{enabled?:boolean, categoryId?:string|null}
+        backupCategory?:{enabled?:boolean, categoryId?:string|null}
+        claimedCategories?:{user:string, category:string}[]
+    }
+}
+
+type GuildConfigFile = { guilds?:Record<string, GuildSettings> }
+let cachedConfig:GuildConfigFile|null = null
+
+function readGuildConfig():GuildConfigFile {
+    if (cachedConfig) return cachedConfig
+    const file = path.join(process.cwd(), "config", "guilds.json")
+    try {
+        cachedConfig = JSON.parse(fs.readFileSync(file, "utf8")) as GuildConfigFile
+    } catch {
+        cachedConfig = {guilds:{}}
+    }
+    return cachedConfig
+}
+
+export function getGuildSettings(guildId:string):GuildSettings {
+    return readGuildConfig().guilds?.[guildId] ?? {}
+}
+
+export function isPrimaryGuild(guildId:string):boolean {
+    return opendiscord.client.mainServer?.id === guildId
+}
+
+export function getGuildGlobalAdminIds(guildId:string, legacyDefaults:string[] = []):string[] {
+    const settings = getGuildSettings(guildId)
+    return isPrimaryGuild(guildId) ? legacyDefaults : (settings.globalAdmins ?? [])
+}
+
+export function getGuildOptionSettings(guildId:string, option:api.ODTicketOption):{admins:string[], readonlyAdmins:string[], categoryId:string|null} {
+    const settings = getGuildSettings(guildId).ticketOptions?.[option.id.value]
+    if (isPrimaryGuild(guildId)) {
+        return {
+            admins:settings?.admins ?? option.get("opendiscord:admins").value,
+            readonlyAdmins:settings?.readonlyAdmins ?? option.get("opendiscord:admins-readonly").value,
+            categoryId:settings?.categoryId ?? option.get("opendiscord:channel-category").value ?? null
+        }
+    }
+    return {
+        admins:settings?.admins ?? [],
+        readonlyAdmins:settings?.readonlyAdmins ?? [],
+        categoryId:settings?.categoryId ?? null
+    }
+}
+
+export function getGuildCategorySettings(guildId:string, generalConfig:api.ODJsonCommentsConfig<any>) {
+    const configured = getGuildSettings(guildId).ticketSystem ?? {}
+    const primary = isPrimaryGuild(guildId)
+    return {
+        closedCategory:primary ? (configured.closedCategory ?? generalConfig.data.ticketSystem.closedCategory) : (configured.closedCategory ?? {enabled:false, categoryId:""}),
+        backupCategory:primary ? (configured.backupCategory ?? generalConfig.data.ticketSystem.backupCategory) : (configured.backupCategory ?? {enabled:false, categoryId:""}),
+        claimedCategories:primary ? (configured.claimedCategories ?? generalConfig.data.ticketSystem.claimedCategories) : (configured.claimedCategories ?? [])
+    }
+}
