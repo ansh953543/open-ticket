@@ -456,7 +456,7 @@ export async function loadAutoTasks() {
             let count = 0
             for (const ticket of opendiscord.tickets.getAll()){
                 const channel = await opendiscord.tickets.getTicketChannel(ticket)
-                if (!channel) return
+                if (!channel) continue
                 const lastMessage = (await channel.messages.fetch({limit:5})).first()
                 if (lastMessage){
                     //ticket has last message
@@ -489,7 +489,7 @@ export async function loadAutoTasks() {
             for (const ticket of opendiscord.tickets.getAll()){
                 if (ticket.get("opendiscord:opened-by").value === member.id){
                     const channel = await opendiscord.tickets.getTicketChannel(ticket)
-                    if (!channel) return
+                    if (!channel || (ticket.guildId ?? mainServer?.id) !== member.guild.id) continue
                     //ticket has been created by this user
                     const disableOnClaim = ticket.option.get("opendiscord:autodelete-disable-claim").value && ticket.get("opendiscord:claimed").value
                     const disableWhenNotClosed = generalConfig.data.ticketSystem.autodeleteRequiresClosedTicket && !ticket.get("opendiscord:closed").value
