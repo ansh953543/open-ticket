@@ -72,4 +72,6 @@ Do not copy role or category IDs from another server. Discord role and channel I
 
 The bot must be restarted after editing `guilds.json`. If a guild has no entry, its staff roles default to empty and its ticket category is disabled; the primary BRAF server retains the legacy configuration.
 
+Ticket option/question/panel templates remain shared from the existing `options.jsonc`, `questions.jsonc`, and `panels.jsonc` files. The blacklist and aggregate bot statistics remain bot-wide. Ticket ownership, ticket permissions, logs, transcript history, and ticket retention are guild-scoped.
+
 BRAF-only reminders, ownership escalation, feedback forms, and archive logging remain restricted to the configured primary BRAF guild.
