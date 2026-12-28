@@ -35,7 +35,9 @@ export async function loadAllPermissions() {
     //TICKET ADMINS
     await opendiscord.tickets.loopAll(async (ticket) => {
         try {
-            const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, ticket.id.value)
+            const guild = opendiscord.tickets.getGuild(ticket)
+            if (!guild) return
+            const channel = await opendiscord.client.fetchGuildTextChannel(guild, ticket.id.value)
             if (!channel) return
 
             const admins = ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []
@@ -45,7 +47,7 @@ export async function loadAllPermissions() {
             for (const admin of admins.concat(readAdmins)){
                 if (escalated && admin !== "1531912410946863134") continue
                 if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
-                const role = await mainServer.roles.fetch(admin)
+                const role = await guild.roles.fetch(admin)
                 if (!role) {
                     opendiscord.log("Unable to register permission for ticket admin; skipping missing role.", "error", [
                         {key:"roleid", value:admin},
@@ -64,9 +66,9 @@ export async function loadAllPermissions() {
 }
 
 export const addTicketPermissions = async (ticket:api.ODTicket) => {
-    const mainServer = opendiscord.client.mainServer
-    if (!mainServer) return
-    const channel = await opendiscord.client.fetchGuildTextChannel(mainServer, ticket.id.value)
+    const guild = opendiscord.tickets.getGuild(ticket)
+    if (!guild) return
+    const channel = await opendiscord.client.fetchGuildTextChannel(guild, ticket.id.value)
     if (!channel) return
 
     const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
@@ -75,7 +77,7 @@ export const addTicketPermissions = async (ticket:api.ODTicket) => {
 
     for (const admin of admins.concat(readAdmins)){
         if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
-        const role = await mainServer.roles.fetch(admin)
+        const role = await guild.roles.fetch(admin)
         if (!role) {
             opendiscord.log("Unable to register permission for ticket admin; skipping missing role.", "error", [
                 {key:"roleid", value:admin},
