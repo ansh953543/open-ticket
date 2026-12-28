@@ -61,7 +61,7 @@ export function getGuildOptionSettings(guildId:string, option:api.ODTicketOption
     }
 }
 
-export function getGuildCategorySettings(guildId:string, generalConfig:api.ODJsonCommentsConfig<any>) {
+export function getGuildCategorySettings(guildId:string, generalConfig:any) {
     const configured = getGuildSettings(guildId).ticketSystem ?? {}
     const primary = isPrimaryGuild(guildId)
     return {
