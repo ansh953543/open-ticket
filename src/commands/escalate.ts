@@ -4,7 +4,7 @@
 import { opendiscord, api, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
 
-const OWNERSHIP_ROLE_ID = "1531912410946673134"
+const OWNERSHIP_ROLE_ID = "1531912410946863134"
 const MODERATION_ROLE_ID = "1531920208921366608"
 
 async function canEscalate(guild:discord.Guild, user:discord.User) {
@@ -13,6 +13,7 @@ async function canEscalate(guild:discord.Guild, user:discord.User) {
 }
 
 export async function registerActions() {
+    if (opendiscord.actions.get("braf:escalate-ticket")) return
     const escalationAction = new api.ODAction("braf:escalate-ticket")
     opendiscord.actions.add(escalationAction)
     escalationAction.workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
@@ -109,6 +110,7 @@ export async function registerActions() {
 }
 
 export async function registerButtonResponders() {
+    if (opendiscord.responders.buttons.get("braf:escalate-ticket")) return
     opendiscord.responders.buttons.add(new api.ODButtonResponder("braf:escalate-ticket", /^braf:escalate-ticket$/))
     opendiscord.responders.buttons.get("braf:escalate-ticket")!.workers.add(new api.ODWorker("braf:escalate-ticket", 0, async (instance, params, origin, cancel) => {
         const {guild, channel, user, message} = instance
@@ -121,6 +123,7 @@ export async function registerButtonResponders() {
 }
 
 export async function registerModalResponders() {
+    if (opendiscord.responders.modals.get("braf:escalate-ticket-reason")) return
     opendiscord.responders.modals.add(new api.ODModalResponder("braf:escalate-ticket-reason", /^braf:escalate-ticket-reason\|([^|]+)\|([^|]+)/))
     opendiscord.responders.modals.get("braf:escalate-ticket-reason")!.workers.add(new api.ODWorker("braf:escalate-ticket-reason", 0, async (instance, params, origin, cancel) => {
         const {guild, user} = instance

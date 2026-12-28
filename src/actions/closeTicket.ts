@@ -5,7 +5,7 @@ import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
-const OWNERSHIP_ROLE_ID = "1531912410946673134"
+const OWNERSHIP_ROLE_ID = "1531912410946863134"
 const lang = opendiscord.languages
 const interactiveMsgState = opendiscord.states.get("opendiscord:interactive-message")
 

@@ -5,7 +5,7 @@ import { opendiscord, api } from "../../index.js"
 import * as discord from "discord.js"
 
 const globalDatabase = opendiscord.databases.get("opendiscord:global")
-const OWNERSHIP_ROLE_ID = "1531912410946673134"
+const OWNERSHIP_ROLE_ID = "1531912410946863134"
 const FEEDBACK_CHANNEL_ID = "1521789366685663274"
 const METRICS_CATEGORY = "braf:ticket-metrics"
 const ACTIVITY_CATEGORY = "braf:ticket-activity"
