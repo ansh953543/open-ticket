@@ -85,5 +85,6 @@ export async function sendGuildPost(guild:discord.Guild, postId:"opendiscord:log
     if (!channelId) return null
     const channel = await opendiscord.client.fetchGuildTextChannel(guild, channelId)
     if (!channel) return null
-    return await channel.send(payload)
+    const sendPayload = payload && typeof payload === "object" && "message" in payload ? payload.message : payload
+    return await channel.send(sendPayload)
 }
