@@ -51,7 +51,7 @@ export function getGuildOptionSettings(guildId:string, option:api.ODTicketOption
         return {
             admins:settings?.admins ?? option.get("opendiscord:admins").value,
             readonlyAdmins:settings?.readonlyAdmins ?? option.get("opendiscord:admins-readonly").value,
-            categoryId:settings?.categoryId ?? option.get("opendiscord:channel-category").value ?? null
+            categoryId:settings && Object.prototype.hasOwnProperty.call(settings, "categoryId") ? (settings.categoryId ?? null) : (option.get("opendiscord:channel-category").value ?? null)
         }
     }
     return {
