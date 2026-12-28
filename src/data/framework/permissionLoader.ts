@@ -1,6 +1,6 @@
 import { opendiscord, api, utilities } from "../../index.js"
 import * as discord from "discord.js"
-import { getGuildGlobalAdminIds, getGuildOptionSettings } from "./guildConfig.js"
+import { getGuildGlobalAdminIds, getGuildOptionSettings, getGuildSettings, isPrimaryGuild } from "./guildConfig.js"
 
 export async function loadAllPermissions() {
     const generalConfig = opendiscord.configs.get("opendiscord:general")
@@ -22,7 +22,10 @@ export async function loadAllPermissions() {
 
     //GUILD-SCOPED GLOBAL ADMINS
     for (const guild of opendiscord.client.client.guilds.cache.values()){
-        const adminIds = getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins)
+        const guildSettings = getGuildSettings(guild.id)
+        const permissionValues = Object.values(guildSettings.permissions ?? (isPrimaryGuild(guild.id) ? generalConfig.data.permissions : {}))
+        const customPermissionRoles = permissionValues.filter((value) => typeof value === "string" && !["none", "everyone", "admin"].includes(value))
+        const adminIds = [...new Set([...getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins), ...customPermissionRoles])]
         for (const admin of adminIds){
             const role = await opendiscord.client.fetchGuildRole(guild, admin)
             if (!role) {
