@@ -104,10 +104,10 @@ export async function registerActions() {
             const {guild, user, channel, option, ticket, currentCategoryId} = params
             if (!instance.newCategory || !instance.newCategoryId || !instance.shouldChangeCategory) return
             if (instance.newCategory.children.cache.size < 50) return
-            const backupCategory = getGuildCategorySettings(guild.id, generalConfig).backupCategory
-            if (!backupCategory.enabled) return
+            const backupCategorySettings = getGuildCategorySettings(guild.id, generalConfig).backupCategory
+            if (!backupCategorySettings.enabled) return
 
-            const backupCategoryId = backupCategory.categoryId
+            const backupCategoryId = backupCategorySettings.categoryId
             if (!backupCategoryId) return
             const backupCategory = await opendiscord.client.fetchGuildCategoryChannel(guild, backupCategoryId)
             if (backupCategory){
