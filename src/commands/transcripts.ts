@@ -25,7 +25,7 @@ export async function registerCommandResponders() {
             const transcriptUser = instance.options.getUser("user", true)
 
             const transcriptList = (await transcriptsDatabase.getCategory("opendiscord:transcript") ?? [])
-                .filter((t) => t.value.ticketCreatorId === transcriptUser.id)
+                .filter((t) => t.value.ticketCreatorId === transcriptUser.id && (t.value.guildId ?? opendiscord.client.mainServer?.id) === guild.id)
                 .map((t) => t.value)
                 .sort((a, b) => (b.ticketDeletedDate ?? 0) - (a.ticketDeletedDate ?? 0))
                 .slice(0, 20)
