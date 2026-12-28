@@ -186,7 +186,8 @@ export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel, gu
             let description = opt.exists("opendiscord:description") ? opt.get("opendiscord:description").value : "`<no-description>`"
 
             if (layout === "normal" || layout === "detailed"){
-                if (opt.exists("opendiscord:roles")) description = description + "\n" + lang.getTranslation("params.uppercase.roles") + ": " + opt.get("opendiscord:roles").value.map((admin) => discord.roleMention(admin)).join(", ")
+                const roleIds = guildId ? getGuildRoleSettings(guildId, opt).roles : opt.get("opendiscord:roles").value
+                if (roleIds.length > 0) description = description + "\n" + lang.getTranslation("params.uppercase.roles") + ": " + roleIds.map((admin) => discord.roleMention(admin)).join(", ")
             }
 
             if (layout === "simple") return "**" + utilities.emojiTitle(emoji, name) + ":** " + description
