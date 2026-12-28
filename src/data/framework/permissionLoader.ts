@@ -97,8 +97,13 @@ export const addTicketPermissions = async (ticket:api.ODTicket) => {
 }
 
 export const removeTicketPermissions = async (ticket:api.ODTicket) => {
-    const admins = ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []
-    const readAdmins = ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []
+    const guild = opendiscord.tickets.getGuild(ticket)
+    const guildOptionSettings = guild ? getGuildOptionSettings(guild.id, ticket.option) : {
+        admins:ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : [],
+        readonlyAdmins:ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []
+    }
+    const admins = guildOptionSettings.admins
+    const readAdmins = guildOptionSettings.readonlyAdmins
 
     for (const admin of admins.concat(readAdmins)){
         if (!opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
