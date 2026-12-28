@@ -83,8 +83,13 @@ export async function sendGuildPost(guild:discord.Guild, postId:"opendiscord:log
     const settings = getGuildSettings(guild.id)
     const channelId = postId === "opendiscord:logs" ? settings.logs?.channelId : settings.transcripts?.channelId
     if (!channelId) return null
-    const channel = await opendiscord.client.fetchGuildTextChannel(guild, channelId)
-    if (!channel) return null
-    const sendPayload = payload && typeof payload === "object" && "message" in payload ? payload.message : payload
-    return await channel.send(sendPayload)
+    try {
+        const channel = await opendiscord.client.fetchGuildTextChannel(guild, channelId)
+        if (!channel) return null
+        const sendPayload = payload && typeof payload === "object" && "message" in payload ? payload.message : payload
+        return await channel.send(sendPayload)
+    } catch {
+        opendiscord.log("Unable to send a guild-specific log or transcript post.", "warning", [{key:"guildid", value:guild.id, hidden:true}, {key:"channelid", value:channelId, hidden:true}])
+        return null
+    }
 }
