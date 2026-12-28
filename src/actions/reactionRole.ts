@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { getGuildRoleSettings, sendGuildPost } from "../data/framework/guildConfig.js"
 import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
@@ -24,7 +25,8 @@ export async function registerActions() {
             if (!member) throw new api.ODSystemError("ODAction(ot:reaction-role) => User isn't a member of the server!")
 
             //get all roles
-            const roleIds = role.get("opendiscord:roles").value
+            const guildRoleSettings = getGuildRoleSettings(guild.id, role)
+            const roleIds = guildRoleSettings.roles
             const roles: discord.Role[] = []
             for (const id of roleIds){
                 const r = await opendiscord.client.fetchGuildRole(guild, id)
@@ -58,7 +60,7 @@ export async function registerActions() {
             //get roles to remove on add
             if (result.find((r) => r.action === "added")){
                 //get all remove roles
-                const removeRoleIds = role.get("opendiscord:remove-roles-on-add").value
+                const removeRoleIds = guildRoleSettings.removeRolesOnAdd
                 const removeRoles: discord.Role[] = []
                 for (const id of removeRoleIds){
                     const r = await opendiscord.client.fetchGuildRole(guild, id)
