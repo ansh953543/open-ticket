@@ -12,6 +12,7 @@ export type GuildOptionOverrides = {
 export type GuildSettings = {
     globalAdmins?:string[]
     ticketOptions?:Record<string, GuildOptionOverrides>
+    roleOptions?:Record<string, {roles?:string[], removeRolesOnAdd?:string[]}>
     logs?:{channelId?:string}
     transcripts?:{channelId?:string}
     ticketSystem?:{
@@ -92,4 +93,15 @@ export async function sendGuildPost(guild:discord.Guild, postId:"opendiscord:log
         opendiscord.log("Unable to send a guild-specific log or transcript post.", "warning", [{key:"guildid", value:guild.id, hidden:true}, {key:"channelid", value:channelId, hidden:true}])
         return null
     }
+}
+
+export function getGuildRoleSettings(guildId:string, option:api.ODRoleOption):{roles:string[], removeRolesOnAdd:string[]} {
+    const configured = getGuildSettings(guildId).roleOptions?.[option.id.value]
+    if (isPrimaryGuild(guildId)) {
+        return {
+            roles:configured?.roles ?? option.get("opendiscord:roles").value,
+            removeRolesOnAdd:configured?.removeRolesOnAdd ?? option.get("opendiscord:remove-roles-on-add").value
+        }
+    }
+    return {roles:configured?.roles ?? [], removeRolesOnAdd:configured?.removeRolesOnAdd ?? []}
 }
