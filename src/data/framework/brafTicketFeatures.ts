@@ -27,6 +27,7 @@ type FeedbackRatings = {
 }
 
 type TicketMetrics = {
+    guildId?: string
     creatorId: string
     openedAt: number
     lastUserMessageAt: number
@@ -128,6 +129,7 @@ async function flushPendingActivityLogs() {
 
 function createInitialMetrics(creatorId:string, openedAt:number):TicketMetrics {
     return {
+        guildId:opendiscord.client.mainServer?.id,
         creatorId,
         openedAt,
         lastUserMessageAt:openedAt,
@@ -241,6 +243,7 @@ export async function sendTicketFeedbackRequest(ticket:api.ODTicket) {
     if (!creatorId) return
     const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
     const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
+    metrics.guildId = ticket.guildId ?? opendiscord.client.mainServer?.id
     const closerId = ticket.get("opendiscord:closed-by").value ?? opendiscord.client.client.user?.id ?? "bot"
     await recordActivity(ticket.id.value, "ticket_closed", closerId, ticket.get("opendiscord:closed-on").value ?? Date.now())
     if (metrics.feedbackSent || (metrics.feedbackNextAttemptAt ?? 0) > Date.now()) return
@@ -273,15 +276,10 @@ async function handleFeedbackInteraction(interaction:discord.StringSelectMenuInt
     const parts = interaction.customId.split("|")
     if (parts.length !== 3 || parts[0] !== "braf-feedback") return
     const ticketId = parts[1]
-    const ticket = opendiscord.tickets.get(ticketId)
-    if (!ticket || !isBrafTicket(ticket)) {
-        await interaction.reply({content:"This feedback form is unavailable.", ephemeral:true})
-        return
-    }
     const category = parts[2] as keyof FeedbackRatings
     if (!["staff", "experience", "system"].includes(category)) return
     const metrics = await getMetrics(ticketId)
-    if (!metrics || interaction.user.id !== metrics.creatorId) {
+    if (!metrics || metrics.guildId !== opendiscord.client.mainServer?.id || interaction.user.id !== metrics.creatorId) {
         await interaction.reply({content:"This feedback form is not assigned to your account.", ephemeral:true})
         return
     }
@@ -302,13 +300,8 @@ async function handleFeedbackSubmitInteraction(interaction:discord.ButtonInterac
     const parts = interaction.customId.split("|")
     if (parts.length !== 2 || parts[0] !== "braf-feedback-submit") return
     const ticketId = parts[1]
-    const ticket = opendiscord.tickets.get(ticketId)
-    if (!ticket || !isBrafTicket(ticket)) {
-        await interaction.reply({content:"This feedback form is unavailable.", ephemeral:true})
-        return
-    }
     const metrics = await getMetrics(ticketId)
-    if (!metrics || interaction.user.id !== metrics.creatorId) {
+    if (!metrics || metrics.guildId !== opendiscord.client.mainServer?.id || interaction.user.id !== metrics.creatorId) {
         await interaction.reply({content:"This feedback form is not assigned to your account.", ephemeral:true})
         return
     }
@@ -387,6 +380,7 @@ async function monitorTickets() {
         const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
         const storedMetrics = await getMetrics(ticket.id.value)
         const metrics = storedMetrics ?? createInitialMetrics(creatorId, openedAt)
+        metrics.guildId = guild.id
         if (!storedMetrics) await recordActivity(ticket.id.value, "ticket_opened", creatorId, openedAt)
 
         if (metrics.bootId !== bootId) await syncRecentMessages(channel, ticket, metrics)
@@ -459,6 +453,7 @@ export function registerBrafTicketFeaturesTasks() {
             if (!creatorId) return
             const openedAt = ticket.get("opendiscord:opened-on").value ?? Date.now()
             const metrics = (await getMetrics(ticket.id.value)) ?? createInitialMetrics(creatorId, openedAt)
+            metrics.guildId = message.guild.id
             await applyMessageToMetrics(message, ticket, metrics)
             await saveMetrics(ticket.id.value, metrics)
         })
