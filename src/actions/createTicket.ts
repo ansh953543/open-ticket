@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { getGuildGlobalAdminIds, getGuildOptionSettings } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 const lang = opendiscord.languages
@@ -39,9 +40,10 @@ export async function registerActions() {
                 allow:[],
                 deny:["ViewChannel", "SendMessages", "ReadMessageHistory"]
             }]
-            const globalAdmins = opendiscord.configs.get("opendiscord:general").data.globalAdmins
-            const optionAdmins = option.get("opendiscord:admins").value
-            const readonlyAdmins = option.get("opendiscord:admins-readonly").value
+            const globalAdmins = getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins).filter((id) => guild.roles.cache.has(id))
+            const guildOptionSettings = getGuildOptionSettings(guild.id, option)
+            const optionAdmins = guildOptionSettings.admins.filter((id) => guild.roles.cache.has(id))
+            const readonlyAdmins = guildOptionSettings.readonlyAdmins.filter((id) => guild.roles.cache.has(id))
 
             globalAdmins.filter((admin) => guild.roles.cache.has(admin)).forEach((admin) => {
                 permissions.push({
