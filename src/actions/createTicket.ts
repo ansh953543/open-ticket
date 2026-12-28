@@ -155,7 +155,7 @@ export async function registerActions() {
                 new api.ODTicketData("opendiscord:topic", option.get("opendiscord:channel-topic").value),
                 new api.ODTicketData("opendiscord:message-sent", false),
                 new api.ODTicketData("opendiscord:admin-message-sent", false)
-            ])
+            ], guild.id)
 
             //manage stats
             await opendiscord.statistics.get("opendiscord:global").setStat("opendiscord:tickets-created", 1, "increase")
