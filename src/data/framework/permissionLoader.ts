@@ -23,7 +23,7 @@ export async function loadAllPermissions() {
     //GUILD-SCOPED GLOBAL ADMINS
     const registerGuildGlobalAdminPermissions = async (guild:discord.Guild) => {
         const guildSettings = getGuildSettings(guild.id)
-        const permissionValues = Object.values(guildSettings.permissions ?? (isPrimaryGuild(guild.id) ? generalConfig.data.permissions : {}))
+        const permissionValues = Object.values({...(isPrimaryGuild(guild.id) ? generalConfig.data.permissions : {}), ...(guildSettings.permissions ?? {})})
         const customPermissionRoles = permissionValues.filter((value) => typeof value === "string" && !["none", "everyone", "admin"].includes(value))
         const adminIds = [...new Set([...getGuildGlobalAdminIds(guild.id, generalConfig.data.globalAdmins), ...customPermissionRoles])]
         for (const admin of adminIds){
