@@ -289,7 +289,7 @@ export async function loadPanelAutoUpdateTasks() {
 
                 //fetch panel channel
                 const channel = await opendiscord.client.client.channels.fetch(panelState.channelId).catch(() => null)
-                if (!channel || !channel.isTextBased() || channel.isDMBased()) continue
+                if (!(channel instanceof discord.TextChannel)) continue
 
                 //fetch panel message
                 const message = await opendiscord.client.fetchChannelMessage(channel, panelState.messageId)
