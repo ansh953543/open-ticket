@@ -1,0 +1,52 @@
+# Multi-server ticket configuration
+
+Open Ticket keeps the existing `config/general.jsonc` and `config/options.jsonc` as the shared defaults and uses `config/guilds.json` for server-specific staff roles and category IDs.
+
+The primary server configured by `serverId` keeps its existing option staff roles and open/closed/backup category settings unless an explicit override is supplied.
+
+For every additional server, add a guild entry to `config/guilds.json`. Example:
+
+```json
+{
+  "guilds": {
+    "YOUR_GUILD_ID": {
+      "globalAdmins": ["YOUR_ADMIN_ROLE_ID"],
+      "ticketOptions": {
+        "support": {
+          "admins": ["YOUR_SUPPORT_ROLE_ID"],
+          "readonlyAdmins": ["YOUR_READ_ONLY_ROLE_ID"],
+          "categoryId": "YOUR_OPEN_TICKETS_CATEGORY_ID"
+        }
+      },
+      "ticketSystem": {
+        "closedCategory": {
+          "enabled": true,
+          "categoryId": "YOUR_CLOSED_CATEGORY_ID"
+        },
+        "backupCategory": {
+          "enabled": false,
+          "categoryId": ""
+        },
+        "claimedCategories": []
+      }
+    }
+  }
+}
+```
+
+## Fields
+
+- `globalAdmins`: role IDs with server-wide ticket staff access in that guild.
+- `ticketOptions`: overrides keyed by the option ID from `config/options.jsonc`.
+- `admins`: staff roles for that ticket option in this guild.
+- `readonlyAdmins`: read-only staff roles for that option in this guild.
+- `categoryId`: open-ticket category for that option. Use `null` to disable the category.
+- `closedCategory`: optional closed-ticket category for this guild.
+- `backupCategory`: optional overflow category for this guild.
+- `claimedCategories`: optional per-staff claimed-ticket categories.
+
+Do not copy role or category IDs from another server. Discord role and channel IDs belong to one guild.
+
+The bot must be restarted after editing `guilds.json`. If a guild has no entry, its staff roles default to empty and its ticket category is disabled; the primary BRAF server retains the legacy configuration.
+
+BRAF-only reminders, ownership escalation, feedback forms, and archive logging remain restricted to the configured primary BRAF guild.
