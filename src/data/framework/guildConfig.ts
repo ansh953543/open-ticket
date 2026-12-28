@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { opendiscord, api } from "../../index.js"
+import * as discord from "discord.js"
 
 export type GuildOptionOverrides = {
     admins?:string[]
@@ -11,6 +12,8 @@ export type GuildOptionOverrides = {
 export type GuildSettings = {
     globalAdmins?:string[]
     ticketOptions?:Record<string, GuildOptionOverrides>
+    logs?:{channelId?:string}
+    transcripts?:{channelId?:string}
     ticketSystem?:{
         closedCategory?:{enabled?:boolean, categoryId?:string|null}
         backupCategory?:{enabled?:boolean, categoryId?:string|null}
@@ -69,4 +72,18 @@ export function getGuildCategorySettings(guildId:string, generalConfig:any) {
         backupCategory:primary ? (configured.backupCategory ?? generalConfig.data.ticketSystem.backupCategory) : (configured.backupCategory ?? {enabled:false, categoryId:""}),
         claimedCategories:primary ? (configured.claimedCategories ?? generalConfig.data.ticketSystem.claimedCategories) : (configured.claimedCategories ?? [])
     }
+}
+
+/** Send a log/transcript post without ever routing an external guild's content into BRAF's channels. */
+export async function sendGuildPost(guild:discord.Guild, postId:"opendiscord:logs"|"opendiscord:transcripts", payload:any):Promise<any|null> {
+    if (isPrimaryGuild(guild.id)) {
+        const post = opendiscord.posts.get(postId)
+        return post ? await post.send(payload) : null
+    }
+    const settings = getGuildSettings(guild.id)
+    const channelId = postId === "opendiscord:logs" ? settings.logs?.channelId : settings.transcripts?.channelId
+    if (!channelId) return null
+    const channel = await opendiscord.client.fetchGuildTextChannel(guild, channelId)
+    if (!channel) return null
+    return await channel.send(payload)
 }
