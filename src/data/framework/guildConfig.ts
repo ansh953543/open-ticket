@@ -45,7 +45,7 @@ export function isPrimaryGuild(guildId:string):boolean {
 
 export function getGuildGlobalAdminIds(guildId:string, legacyDefaults:string[] = []):string[] {
     const settings = getGuildSettings(guildId)
-    return isPrimaryGuild(guildId) ? legacyDefaults : (settings.globalAdmins ?? [])
+    return settings.globalAdmins ?? (isPrimaryGuild(guildId) ? legacyDefaults : [])
 }
 
 export function getGuildOptionSettings(guildId:string, option:api.ODTicketOption):{admins:string[], readonlyAdmins:string[], categoryId:string|null} {
