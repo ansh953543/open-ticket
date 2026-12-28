@@ -18,6 +18,12 @@ For every additional server, add a guild entry to `config/guilds.json`. Example:
           "categoryId": "YOUR_OPEN_TICKETS_CATEGORY_ID"
         }
       },
+      "logs": {
+        "channelId": "YOUR_LOGS_CHANNEL_ID"
+      },
+      "transcripts": {
+        "channelId": "YOUR_TRANSCRIPTS_CHANNEL_ID"
+      },
       "ticketSystem": {
         "closedCategory": {
           "enabled": true,
@@ -44,6 +50,8 @@ For every additional server, add a guild entry to `config/guilds.json`. Example:
 - `closedCategory`: optional closed-ticket category for this guild.
 - `backupCategory`: optional overflow category for this guild.
 - `claimedCategories`: optional per-staff claimed-ticket categories.
+- `logs.channelId`: optional log channel in this guild. External guild logs are never sent to the primary BRAF log channel.
+- `transcripts.channelId`: optional transcript notification channel in this guild. External guild transcripts are never sent to the primary BRAF transcript channel.
 
 Do not copy role or category IDs from another server. Discord role and channel IDs belong to one guild.
 
