@@ -156,9 +156,10 @@ export function describePanelOptions(mode:"fields"|"text", panel:api.ODPanel, gu
                 if (opt.exists("opendiscord:limits-enabled") && opt.get("opendiscord:limits-enabled").value) description = description + "\n" + lang.getTranslation("params.uppercase.maxTickets") + ": `" + opt.get("opendiscord:limits-maximum-user").value + "`"
             }
             if (layout === "detailed"){
-                const optionAdmins = [...opt.get("opendiscord:admins").value]
+                const optionAdmins = guildId ? [...getGuildOptionSettings(guildId, opt).admins] : [...opt.get("opendiscord:admins").value]
                 if (generalConfig.data.ticketSystem.showGlobalAdminsInPanelRoles){
-                    for (const admin of generalConfig.data.globalAdmins){
+                    const globalAdmins = guildId ? getGuildGlobalAdminIds(guildId, generalConfig.data.globalAdmins) : generalConfig.data.globalAdmins
+                    for (const admin of globalAdmins){
                         if (!optionAdmins.includes(admin)) optionAdmins.push(admin)
                     }
                 }
