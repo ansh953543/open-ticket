@@ -3,8 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
-import { sendGuildPost } from "../data/framework/guildConfig.js"
-import { getGuildGlobalAdminIds, getGuildOptionSettings } from "../data/framework/guildConfig.js"
+import { sendGuildPost, getGuildGlobalAdminIds, getGuildOptionSettings } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 const OWNERSHIP_ROLE_ID = "1531912410946863134"
