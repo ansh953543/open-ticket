@@ -1,5 +1,6 @@
 import { opendiscord, api, utilities } from "../../index.js"
 import * as discord from "discord.js"
+import { getGuildOptionSettings } from "./guildConfig.js"
 
 export async function loadAllPermissions() {
     const generalConfig = opendiscord.configs.get("opendiscord:general")
@@ -40,8 +41,9 @@ export async function loadAllPermissions() {
             const channel = await opendiscord.client.fetchGuildTextChannel(guild, ticket.id.value)
             if (!channel) return
 
-            const admins = ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []
-            const readAdmins = ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []
+            const guildOptionSettings = getGuildOptionSettings(guild.id, ticket.option)
+            const admins = guildOptionSettings.admins
+            const readAdmins = guildOptionSettings.readonlyAdmins
             const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
 
             for (const admin of admins.concat(readAdmins)){
@@ -72,8 +74,9 @@ export const addTicketPermissions = async (ticket:api.ODTicket) => {
     if (!channel) return
 
     const escalated = ticket.exists("braf:escalation") && Boolean(ticket.get("braf:escalation").value)
-    const admins = (ticket.option.exists("opendiscord:admins") ? ticket.option.get("opendiscord:admins").value : []).filter((admin) => !escalated || admin === "1531912410946863134")
-    const readAdmins = (ticket.option.exists("opendiscord:admins-readonly") ? ticket.option.get("opendiscord:admins-readonly").value : []).filter((admin) => !escalated || admin === "1531912410946863134")
+    const guildOptionSettings = getGuildOptionSettings(guild.id, ticket.option)
+    const admins = guildOptionSettings.admins.filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === "1531912410946863134"))
+    const readAdmins = guildOptionSettings.readonlyAdmins.filter((admin) => guild.roles.cache.has(admin) && (!escalated || admin === "1531912410946863134"))
 
     for (const admin of admins.concat(readAdmins)){
         if (opendiscord.permissions.exists("opendiscord:ticket-admin_" + ticket.id.value + "_" + admin)) continue
