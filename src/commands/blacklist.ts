@@ -3,6 +3,7 @@
 ///////////////////////////////////////
 import { opendiscord, api, utilities, openticketUtils } from "../index.js"
 import * as discord from "discord.js"
+import { sendGuildPost } from "../data/framework/guildConfig.js"
 
 const generalConfig = opendiscord.configs.get("opendiscord:general")
 
@@ -84,8 +85,7 @@ export async function registerCommandResponders() {
 
             //to logs
             if (generalConfig.data.logs.enabled && generalConfig.data.logs.logMessages.blacklisting.logs){
-                const logChannel = opendiscord.posts.get("opendiscord:logs")
-                if (logChannel) logChannel.send(await opendiscord.builders.messages.getSafe("opendiscord:blacklist-logs").build(origin, {guild, channel, user, mode:scope, data, reason}))
+                await sendGuildPost(guild, "opendiscord:logs", await opendiscord.builders.messages.getSafe("opendiscord:blacklist-logs").build(origin, {guild, channel, user, mode:scope, data, reason}))
             }
 
             //to dm
